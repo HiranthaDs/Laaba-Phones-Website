@@ -61,7 +61,7 @@ export default function LocationMap({ onReady, onFailure }) {
         });
         map.on("error", () => {
           // A failed tile source can still emit "load" with an empty map.
-          // Keep the fallback path instead of replacing the preview with it.
+          // Keep the exact-location Google Maps fallback for failed sources.
           if (!ready && !disposed) onFailure();
         });
         observer = new ResizeObserver(() => map?.resize());

@@ -42,7 +42,6 @@ export default function HeroSlideshow() {
   const [hovered, setHovered] = useState(false);
   const [visible, setVisible] = useState(true);
   const [google, setGoogle] = useState(false);
-  const [interactive, setInteractive] = useState(false);
   const [mapReady, setMapReady] = useState(false);
   const [mapFailed, setMapFailed] = useState(false);
   const root = useRef(null);
@@ -85,13 +84,13 @@ export default function HeroSlideshow() {
     };
   }, []);
   useEffect(() => {
-    if (!playing || hovered || !visible || google) return;
+    if (!playing || hovered || !visible || google || (active === 0 && !mapReady && !mapFailed)) return;
     const timer = setTimeout(
       () => setActive((value) => (value + 1) % slides.length),
       12000,
     );
     return () => clearTimeout(timer);
-  }, [active, playing, hovered, visible, google]);
+  }, [active, playing, hovered, visible, google, mapReady, mapFailed]);
   const go = (index) => {
     setActive((index + slides.length) % slides.length);
     setPlaying(false);
@@ -155,9 +154,7 @@ export default function HeroSlideshow() {
                     onClick={() => {
                       setGoogle(false);
                       setMapFailed(false);
-                      if (google || mapFailed || !interactive)
-                        setMapReady(false);
-                      setInteractive(true);
+                      if (google || mapFailed) setMapReady(false);
                     }}
                   >
                     3D view
@@ -172,69 +169,16 @@ export default function HeroSlideshow() {
               </div>
               {!google && !mapFailed && (
                 <>
-                  {interactive && (
-                    <Suspense fallback={null}>
-                      <LocationMap onReady={onReady} onFailure={onFailure} />
-                    </Suspense>
-                  )}
-                  {!mapReady && (
-                    <img
-                      className="atlas-map-preview"
-                      src="/assets/gampaha-map-preview.jpg"
-                      width="1320"
-                      height="480"
-                      fetchPriority="high"
-                      loading="eager"
-                      alt="3D overview of Gampaha with a red pin at Laaba Phones, 7.0940394 N, 79.9936803 E"
-                    />
-                  )}
+                  <Suspense fallback={null}>
+                    <LocationMap onReady={onReady} onFailure={onFailure} />
+                  </Suspense>
                   <div className="atlas-map-fade" aria-hidden="true" />
                   {!mapReady && (
-                    <div className="atlas-map-activate">
-                      <button
-                        className="atlas-button"
-                        disabled={interactive}
-                        onClick={() => setInteractive(true)}
-                      >
-                        {interactive
-                          ? "Opening interactive map…"
-                          : "Explore the 3D map"}{" "}
-                        <ArrowUpRight size={16} />
-                      </button>
-                      <span role="status">
-                        {interactive
-                          ? "You can still open directions while the map loads."
-                          : "Drag, zoom and explore the neighbourhood."}
-                      </span>
+                    <div className="atlas-map-status" role="status">
+                      <span /> Loading live 3D map?
                     </div>
                   )}
-                  {!mapReady && (
-                    <div className="atlas-preview-attribution">
-                      <a
-                        href="https://openfreemap.org/"
-                        target="_blank"
-                        rel="noreferrer"
-                      >
-                        OpenFreeMap
-                      </a>{" "}
-                      ·{" "}
-                      <a
-                        href="https://openmaptiles.org/"
-                        target="_blank"
-                        rel="noreferrer"
-                      >
-                        © OpenMapTiles
-                      </a>{" "}
-                      ·{" "}
-                      <a
-                        href="https://www.openstreetmap.org/copyright"
-                        target="_blank"
-                        rel="noreferrer"
-                      >
-                        © OpenStreetMap
-                      </a>
-                    </div>
-                  )}
+                  {mapReady && <span className="atlas-map-hint">DRAG TO EXPLORE / ZOOM FOR A CLOSER LOOK</span>}
                 </>
               )}
               {(google || mapFailed) && (
@@ -307,6 +251,7 @@ export default function HeroSlideshow() {
             </div>
             <div className="atlas-community">
               <div className="atlas-community-stat">
+                <div className="atlas-community-orbits" aria-hidden="true"><i /><i /><i /><span>Every connection<br />starts somewhere.</span></div>
                 <span className="atlas-overline">
                   <i /> A GROWING LAABA COMMUNITY
                 </span>
@@ -333,7 +278,9 @@ export default function HeroSlideshow() {
                   </a>
                 </div>
               </div>
-              <div className="atlas-trust-list">
+              <div className="atlas-trust-panel">
+                <div className="atlas-trust-intro"><span>THE UPGRADE, RECONSIDERED.</span><h2>Pre-owned.<br /><em>Full of possibility.</em></h2><p>A little less spent. A lot more to look forward to.</p></div>
+                <div className="atlas-trust-list">
                 {[
                   [
                     ScanLine,
@@ -358,6 +305,7 @@ export default function HeroSlideshow() {
                     <p>{copy}</p>
                   </article>
                 ))}
+                </div>
               </div>
             </div>
           </div>
@@ -405,6 +353,7 @@ export default function HeroSlideshow() {
                       0{index + 1} / {product.Condition || "Confirm condition"}
                     </span>
                     <div className="atlas-device-art">
+                      <span className="atlas-device-number" aria-hidden="true">0{index + 1}</span>
                       <SmartImage
                         src={product.Image_URL1}
                         alternatives={product.images}
@@ -429,6 +378,7 @@ export default function HeroSlideshow() {
                   </Link>
                 ))}
               </div>
+              {selected.length > 0 && <div className="atlas-collection-foot"><span>YOUR NEXT GREAT FIND IS ALREADY HERE.</span><Link to="/phones?condition=preowned">Discover pre-owned <ArrowUpRight size={15} /></Link></div>}
               {!selected.length && (
                 <div className="atlas-inventory-empty">
                   <MapPin size={25} />

@@ -1,0 +1,56 @@
+.google-reviews-section { padding-top: 76px; padding-bottom: 76px; }
+.gr-heading-note { color: #70757a; font-size: 13px; }
+.gr-widget { font-family: Arial, sans-serif; color: #202124; }
+.gr-summary { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 30px 0; border-top: 1px solid #dadce0; }
+.gr-wordmark { display: flex; align-items: center; gap: 10px; }
+.gr-wordmark img { width: 92px; height: 30px; object-fit: contain; }
+.gr-wordmark > span { font-size: 24px; color: #5f6368; line-height: 1; }
+.gr-rating { display: flex; align-items: center; gap: 12px; margin-top: 15px; }
+.gr-rating strong { font-size: 27px; font-weight: 500; }
+.gr-rating > a { color: #70757a; font-size: 14px; text-decoration: underline; text-underline-offset: 3px; }
+.gr-stars { display: inline-flex; gap: 1px; flex-shrink: 0; }
+.gr-stars svg { width: 17px; height: 17px; }
+.gr-rating .gr-stars svg { width: 21px; height: 21px; }
+.gr-google-mark { width: 22px; height: 22px; flex-shrink: 0; }
+.gr-google-button { display: inline-flex; align-items: center; gap: 12px; padding: 13px 20px; background: #fff; color: #1a73e8; border: 1px solid #dadce0; border-radius: 24px; font-size: 14px; font-weight: 600; }
+.gr-google-button:hover { background: #f1f6fe; border-color: #1a73e8; }
+.gr-toolbar { display: flex; justify-content: space-between; gap: 16px; align-items: center; padding: 0 0 20px; }
+.gr-search { display: flex; align-items: center; gap: 10px; border: 1px solid #dadce0; border-radius: 24px; color: #70757a; padding: 10px 16px; width: min(330px, 100%); background: #fff; }
+.gr-search input { width: 100%; min-width: 0; border: 0; background: transparent; outline: none; font: 14px Arial, sans-serif; color: #202124; }
+.gr-search:focus-within { outline: 2px solid #1a73e8; outline-offset: 2px; }
+.gr-navigation { display: flex; gap: 8px; align-items: center; }
+.gr-navigation > span { font-size: 12px; color: #70757a; padding-right: 10px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.gr-navigation button { width: 38px; height: 38px; border: 1px solid #dadce0; border-radius: 50%; background: #fff; color: #3c4043; display: grid; place-items: center; }
+.gr-navigation button:hover { background: #f1f3f4; }
+.gr-navigation button:disabled { opacity: .35; cursor: default; }
+.gr-rail { display: grid; grid-auto-flow: column; grid-auto-columns: calc((100% - 40px) / 3); gap: 20px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; padding: 3px 1px 12px; align-items: start; }
+.gr-rail::-webkit-scrollbar { display: none; }
+.google-reviews-section .gr-card { box-sizing: border-box; background: #fff; border: 1px solid #dadce0; border-radius: 12px; padding: 24px; min-width: 0; min-height: 278px; scroll-snap-align: start; box-shadow: 0 2px 4px #20212404; }
+.gr-person { display: flex; align-items: center; gap: 12px; }
+.gr-avatar { width: 40px; height: 40px; display: grid; place-items: center; color: #fff; font-size: 20px; border-radius: 50%; flex-shrink: 0; }
+.gr-person > div { min-width: 0; flex: 1; }
+.gr-person strong { display: block; font-size: 14px; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; }
+.gr-person small { display: block; font-size: 11px; line-height: 1.5; color: #70757a; margin-top: 3px; }
+.gr-card-rating { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
+.gr-card-rating > span:last-child { color: #70757a; font-size: 12px; }
+.google-reviews-section .gr-card > p { font: 14px/1.65 Arial, sans-serif; color: #3c4043; margin: 12px 0 0; white-space: pre-line; overflow-wrap: anywhere; }
+.google-reviews-section .gr-card > .gr-more { color: #1a73e8; font-size: 13px; margin-top: 12px; display: inline-block; }
+.gr-expanded { grid-auto-flow: row; grid-template-columns: repeat(3,minmax(0,1fr)); grid-auto-columns: auto; overflow: visible; }
+.gr-footer { display: flex; justify-content: space-between; gap: 30px; align-items: center; padding-top: 18px; }
+.gr-footer p { color: #70757a; font-size: 11px; line-height: 1.6; margin: 0; max-width: 590px; }
+.gr-footer button { color: #1a73e8; background: none; border: none; font-size: 13px; white-space: nowrap; padding: 10px 0; }
+.gr-empty { color: #70757a; padding: 25px 0; }
+@media (max-width: 1000px) { .gr-rail { grid-auto-columns: calc((100% - 20px) / 2); } .gr-expanded { grid-template-columns: repeat(2,minmax(0,1fr)); grid-auto-columns: auto; } }
+@media (max-width: 600px) {
+  .google-reviews-section { padding-top: 48px; padding-bottom: 48px; }
+  .gr-heading-note { display: none; }
+  .gr-summary { align-items: start; flex-direction: column; gap: 20px; }
+  .gr-google-button { padding: 11px 18px; font-size: 13px; }
+  .gr-toolbar { flex-wrap: wrap; }
+  .gr-search { width: 100%; }
+  .gr-navigation { margin-left: auto; }
+  .gr-rail { grid-auto-columns: 90%; }
+  .gr-expanded { grid-template-columns: minmax(0,1fr); grid-auto-columns: auto; }
+  .google-reviews-section .gr-card { padding: 20px; }
+  .gr-footer { align-items: start; flex-direction: column-reverse; gap: 12px; }
+}
