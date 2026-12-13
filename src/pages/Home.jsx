@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 import { useCatalog } from "../context/CatalogContext";
 import { useDocumentMeta } from "../hooks/useDocumentMeta";
-import { getPricing, formatPrice } from "../lib/catalog";
+import HeroSlideshow from "../components/HeroSlideshow";
 import BrandLogo from "../components/BrandLogo";
 import ProductCard from "../components/ProductCard";
 import SmartImage from "../components/SmartImage";
@@ -42,8 +42,6 @@ export default function Home() {
         p.Image_URL1 &&
         /ear|head|audio/i.test(p.Product_Name),
     ) || products.find((p) => p.category === "Accessories" && p.Image_URL1);
-  const featured =
-    phones.find((p) => p.Image_URL1 && p.Stock_Qty !== 0) || phones[0];
   const selection = phones
     .filter((p) =>
       tab === "All phones" || tab === "Pre-owned"
@@ -53,113 +51,7 @@ export default function Home() {
     .slice(0, 4);
   return (
     <main className="lp-home">
-      <section className="lp-hero shell">
-        <div className="lp-hero-copy">
-          <span className="lp-kicker">
-            <i /> BIG POSSIBILITIES. SMARTER PRICES.
-          </span>
-          <h1>
-            Your next
-            <br />
-            great phone.
-            <br />
-            <span>A little less.</span>
-          </h1>
-          <p>
-            Fall in love with your next upgrade. Discover pre-owned phones, real
-            value, and a team that helps you choose well.
-          </p>
-          <div className="lp-hero-actions">
-            <Link className="lp-button dark" to="/phones?condition=preowned">
-              Explore pre-owned <ArrowUpRight size={20} />
-            </Link>
-            <a
-              className="lp-text-link"
-              href={`https://wa.me/${CONFIG.whatsapp}`}
-              target="_blank"
-              rel="noreferrer"
-            >
-              Help me choose <ArrowRight size={17} />
-            </a>
-          </div>
-          <div className="lp-social-proof">
-            <div className="lp-avatar-stack">
-              <span>P</span>
-              <span>S</span>
-              <span>K</span>
-            </div>
-            <div>
-              <strong>
-                ★★★★★ <b>5.0 on Google</b>
-              </strong>
-              <small>From our customer review collection</small>
-            </div>
-          </div>
-        </div>
-        <div className="lp-hero-art">
-          <span className="lp-orbit" />
-          <span className="lp-art-label">
-            A FRESH START
-            <br />
-            FOR YOUR EVERYDAY.
-          </span>
-          <span className="lp-art-word">UPGRADE</span>
-          {featured ? (
-            <Link
-              className="lp-hero-device"
-              to={`/product/${encodeURIComponent(featured.Product_ID)}`}
-            >
-              <SmartImage
-                src={featured.Image_URL1}
-                alternatives={featured.images}
-                priority
-                imageWidth={800}
-                width={540}
-                height={540}
-                alt={featured.Product_Name}
-              />
-            </Link>
-          ) : (
-            <img
-              className="lp-hero-placeholder"
-              src="/assets/seo/iphone-model-comparison-800.webp"
-              alt="A selection of iPhone models"
-            />
-          )}
-          <div className="lp-device-note">
-            <span className="lp-note-dot" />
-            <div>
-              <small>FIND YOUR NEXT FAVOURITE</small>
-              <strong>
-                {featured?.Product_Name || "A new chapter. A great phone."}
-              </strong>
-              <span>
-                {featured
-                  ? getPricing(featured).current
-                    ? formatPrice(getPricing(featured).current)
-                    : "Ask us for the latest price"
-                  : "Explore the collection"}
-              </span>
-            </div>
-            <Link
-              to={
-                featured
-                  ? `/product/${encodeURIComponent(featured.Product_ID)}`
-                  : "/phones"
-              }
-              aria-label="View featured phone"
-            >
-              <ArrowUpRight />
-            </Link>
-          </div>
-          <div className="lp-round-stamp">
-            LESS SPEND.
-            <br />
-            <b>MORE PHONE.</b>
-            <ArrowUpRight size={23} />
-          </div>
-        </div>
-      </section>
+      <HeroSlideshow />
       <section className="lp-brand-strip shell" aria-label="Browse brands">
         <span>
           YOUR FAVOURITES.

@@ -2,4 +2,3 @@
 /admin.html /admin-key.html 301
 /product/* /product-static/:splat.html 200
 /brands/* /brand-static/:splat.html 200
-/* /index.html 200

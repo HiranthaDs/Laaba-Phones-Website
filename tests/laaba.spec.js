@@ -179,3 +179,49 @@ test("main routes show Laaba branding and render without browser errors", async 
   }
   expect(errors).toEqual([]);
 });
+
+test("hero has three accessible slides, exact Google map and real inventory links", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.route("https://tiles.openfreemap.org/**", (route) =>
+    route.abort(),
+  );
+  await page.goto("/");
+  await expect(
+    page.getByRole("group", { name: "1 of 3: Find us in Gampaha" }),
+  ).toBeVisible();
+  const frame = page.locator(".atlas-location iframe");
+  await expect(frame).toHaveAttribute("src", /!3d7\.0940394.*Laaba%20Phones/);
+  await page.getByRole("button", { name: "Next slide", exact: true }).click();
+  await expect(
+    page.getByRole("group", { name: "2 of 3: The Laaba community" }),
+  ).toContainText("10,000");
+  await page.getByRole("button", { name: "Next slide", exact: true }).click();
+  await expect(
+    page.getByRole("group", { name: "3 of 3: Explore the collection" }),
+  ).toBeVisible();
+  await expect(page.locator(".atlas-device")).toHaveCount(3);
+  await expect(page.locator(".atlas-device").first()).toHaveAttribute(
+    "href",
+    "/product/used-apple",
+  );
+  await expect(
+    page.getByRole("button", { name: "Play slideshow", exact: true }),
+  ).toBeVisible();
+  for (const width of [320, 390, 768, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const name of [
+      "Show slide 1: Find us in Gampaha",
+      "Show slide 2: The Laaba community",
+      "Show slide 3: Explore the collection",
+    ]) {
+      await page.getByRole("button", { name, exact: true }).click();
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      ).toBe(true);
+    }
+  }
+});

@@ -26,4 +26,12 @@ async function inspect(dir) {
   }
 }
 await inspect(resolve("dist"));
+const redirects = await readFile(resolve("dist/_redirects"), "utf8");
+assert(
+  !/^\/\*\s+\/index\.html\s+200\s*$/m.test(redirects),
+  "Cloudflare must use its SPA fallback, not a self-matching wildcard rewrite.",
+);
+const worker = JSON.parse(await readFile(resolve("wrangler.json"), "utf8"));
+assert.equal(worker.name, "laaba-phones-website");
+assert.equal(worker.assets.not_found_handling, "single-page-application");
 console.log("Laaba production branding and interactive page checks passed.");
