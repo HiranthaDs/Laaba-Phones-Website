@@ -59,3 +59,5 @@ The new Laaba layout uses warm ivory, charcoal and yellow-green accents, a respo
 ## Location slideshow
 The home hero has three slides: a pale 3D Gampaha map with the location from the supplied Google embed, the business-provided 10,000+ customer message, and live catalog devices. MapLibre and OpenFreeMap supply the 3D view; attribution remains visible. Google Maps is available through the view switch and serves as the fallback when the map cannot load. Slides advance every 12 seconds, pause on hover/focus or manual navigation, and respect reduced-motion preferences.
 
+
+The map starts with a high-priority, locally hosted 105 KB image captured from the actual 3D map, with visible provider attribution. The interactive map engine and tiles load only after Explore the 3D map or 3D view is selected. Its style is bundled locally, removing the external style request. The preview remains visible while the interactive map initializes.

@@ -192,6 +192,7 @@ test("hero has three accessible slides, exact Google map and real inventory link
     page.getByRole("group", { name: "1 of 3: Find us in Gampaha" }),
   ).toBeVisible();
   const frame = page.locator(".atlas-location iframe");
+  await page.getByRole("button", { name: "Google Maps", exact: true }).click();
   await expect(frame).toHaveAttribute("src", /!3d7\.0940394.*Laaba%20Phones/);
   await page.getByRole("button", { name: "Next slide", exact: true }).click();
   await expect(
@@ -224,4 +225,46 @@ test("hero has three accessible slides, exact Google map and real inventory link
       ).toBe(true);
     }
   }
+});
+
+test("map preview loads without downloading the 3D engine or contacting map providers", async ({
+  page,
+}) => {
+  const requests = [];
+  page.on("request", (request) => {
+    if (/LocationMap|maplibre-gl|tiles\.openfreemap/.test(request.url()))
+      requests.push(request.url());
+  });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const preview = page.locator(".atlas-map-preview");
+  await expect(preview).toBeVisible();
+  await expect
+    .poll(() => preview.evaluate((img) => img.complete && img.naturalWidth > 0))
+    .toBe(true);
+  expect(requests).toEqual([]);
+  await expect(page.locator(".atlas-location iframe")).toHaveCount(0);
+  for (const width of [320, 390, 768]) {
+    await page.setViewportSize({ width, height: 900 });
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+    await expect(
+      page.getByRole("button", { name: "Explore the 3D map", exact: true }),
+    ).toBeVisible();
+  }
+  await page.route("https://tiles.openfreemap.org/**", (route) =>
+    route.abort(),
+  );
+  await page
+    .getByRole("button", { name: "Explore the 3D map", exact: true })
+    .click();
+  await expect(preview).toBeVisible();
+  await expect(page.locator(".atlas-location iframe")).toHaveAttribute(
+    "src",
+    /!3d7\.0940394/,
+    { timeout: 15000 },
+  );
 });

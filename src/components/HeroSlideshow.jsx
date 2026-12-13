@@ -42,6 +42,7 @@ export default function HeroSlideshow() {
   const [hovered, setHovered] = useState(false);
   const [visible, setVisible] = useState(true);
   const [google, setGoogle] = useState(false);
+  const [interactive, setInteractive] = useState(false);
   const [mapReady, setMapReady] = useState(false);
   const [mapFailed, setMapFailed] = useState(false);
   const root = useRef(null);
@@ -154,6 +155,9 @@ export default function HeroSlideshow() {
                     onClick={() => {
                       setGoogle(false);
                       setMapFailed(false);
+                      if (google || mapFailed || !interactive)
+                        setMapReady(false);
+                      setInteractive(true);
                     }}
                   >
                     3D view
@@ -168,16 +172,69 @@ export default function HeroSlideshow() {
               </div>
               {!google && !mapFailed && (
                 <>
-                  <Suspense fallback={null}>
-                    <LocationMap onReady={onReady} onFailure={onFailure} />
-                  </Suspense>
+                  {interactive && (
+                    <Suspense fallback={null}>
+                      <LocationMap onReady={onReady} onFailure={onFailure} />
+                    </Suspense>
+                  )}
                   {!mapReady && (
-                    <div className="atlas-map-loading" role="status">
-                      <MapPin size={30} />
-                      <span>Finding your way to Laaba…</span>
-                    </div>
+                    <img
+                      className="atlas-map-preview"
+                      src="/assets/gampaha-map-preview.jpg"
+                      width="1320"
+                      height="480"
+                      fetchPriority="high"
+                      loading="eager"
+                      alt="3D overview of Gampaha with a red pin at Laaba Phones, 7.0940394 N, 79.9936803 E"
+                    />
                   )}
                   <div className="atlas-map-fade" aria-hidden="true" />
+                  {!mapReady && (
+                    <div className="atlas-map-activate">
+                      <button
+                        className="atlas-button"
+                        disabled={interactive}
+                        onClick={() => setInteractive(true)}
+                      >
+                        {interactive
+                          ? "Opening interactive map…"
+                          : "Explore the 3D map"}{" "}
+                        <ArrowUpRight size={16} />
+                      </button>
+                      <span role="status">
+                        {interactive
+                          ? "You can still open directions while the map loads."
+                          : "Drag, zoom and explore the neighbourhood."}
+                      </span>
+                    </div>
+                  )}
+                  {!mapReady && (
+                    <div className="atlas-preview-attribution">
+                      <a
+                        href="https://openfreemap.org/"
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        OpenFreeMap
+                      </a>{" "}
+                      ·{" "}
+                      <a
+                        href="https://openmaptiles.org/"
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        © OpenMapTiles
+                      </a>{" "}
+                      ·{" "}
+                      <a
+                        href="https://www.openstreetmap.org/copyright"
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        © OpenStreetMap
+                      </a>
+                    </div>
+                  )}
                 </>
               )}
               {(google || mapFailed) && (
