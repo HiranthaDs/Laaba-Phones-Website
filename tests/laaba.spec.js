@@ -150,7 +150,7 @@ test("mobile navigation, search and filters work without overflow", async ({
   await page
     .getByRole("searchbox", { name: "Search phones and accessories" })
     .fill("Galaxy");
-  await page.locator(".lp-search button").click();
+  await page.locator(".lp-search > button").click();
   await expect(page.locator(".product-card h3")).toHaveText("Galaxy S23");
 });
 test("main routes show Laaba branding and render without browser errors", async ({
@@ -181,7 +181,7 @@ test("main routes show Laaba branding and render without browser errors", async 
   expect(errors).toEqual([]);
 });
 
-test("hero has three accessible slides, exact Google map and real inventory links", async ({
+test("video hero has three accessible slides, relocated Google map and real inventory links", async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -190,9 +190,10 @@ test("hero has three accessible slides, exact Google map and real inventory link
   );
   await page.goto("/");
   await expect(
-    page.getByRole("group", { name: "1 of 3: Find us in Gampaha" }),
+    page.getByRole("group", { name: "1 of 3: Discover Laaba Phones" }),
   ).toBeVisible();
-  const frame = page.locator(".atlas-location iframe");
+  const frame = page.locator(".atlas-location-section .atlas-location iframe");
+  await page.locator("#visit-gampaha").scrollIntoViewIfNeeded();
   await page.getByRole("button", { name: "Google Maps", exact: true }).click();
   await expect(frame).toHaveAttribute("src", /!3d7\.0940394.*Laaba%20Phones/);
   await page.getByRole("button", { name: "Next slide", exact: true }).click();
@@ -214,7 +215,7 @@ test("hero has three accessible slides, exact Google map and real inventory link
   for (const width of [320, 390, 768, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     for (const name of [
-      "Show slide 1: Find us in Gampaha",
+      "Show slide 1: Discover Laaba Phones",
       "Show slide 2: The Laaba community",
       "Show slide 3: Explore the collection",
     ]) {
@@ -241,6 +242,7 @@ test("live 3D starts automatically and keeps 3D selected on slow connections", a
   );
   await page.clock.install();
   await page.goto("/");
+  await page.locator("#visit-gampaha").scrollIntoViewIfNeeded();
   await expect(page.locator(".atlas-map-preview")).toHaveCount(0);
   await expect.poll(() => requests.length).toBeGreaterThan(0);
   await page.clock.fastForward(31000);
@@ -353,4 +355,50 @@ test("published Google Sheet JSON preserves new and used conditions and prices",
   await expect(page.locator(".product-card h3")).toHaveText("iPhone 14");
   await expect(page.locator(".product-condition")).toHaveText("Pre-Owned");
   await expect(page.locator(".product-card")).toContainText("120,000");
+});
+
+test("hero requests exactly one randomly selected video and search suggestions use catalog", async ({
+  page,
+}) => {
+  const videoRequests = [];
+  await page.route("**/assets/Videos/*.mp4", (route) => {
+    videoRequests.push(route.request().url());
+    route.fulfill({ contentType: "video/mp4", body: "" });
+  });
+  await page.goto("/");
+  const video = page.locator(".atlas-video-stage video source");
+  await expect(video).toHaveCount(1);
+  await expect(video).toHaveAttribute("src", /hero%20video[123]\.mp4/);
+  await expect.poll(() => videoRequests.length).toBeGreaterThan(0);
+  expect(
+    new Set(videoRequests.map((url) => url.match(/hero%20video[123]/)?.[0]))
+      .size,
+  ).toBe(1);
+  await page
+    .getByRole("searchbox", { name: "Search phones and accessories" })
+    .fill("Galaxy");
+  await expect(
+    page.getByRole("listbox", { name: "Product suggestions" }),
+  ).toContainText("Galaxy S23");
+  await page.locator(".lp-search button[type=submit]").first().click();
+  await expect(page).toHaveURL(/\/shop\?q=Galaxy/);
+  await expect(page.locator(".product-card h3")).toHaveText("Galaxy S23");
+  await expect(
+    page.getByRole("searchbox", { name: "Search phones and accessories" }),
+  ).toHaveValue("Galaxy");
+});
+
+test("location and accessories follow trust section and excluded review is absent", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const positions = await page
+    .locator(".lp-why, #visit-gampaha, .lp-accessories-after-map")
+    .evaluateAll((nodes) =>
+      nodes.map((node) => node.getBoundingClientRect().top + scrollY),
+    );
+  expect(positions[0]).toBeLessThan(positions[1]);
+  expect(positions[1]).toBeLessThan(positions[2]);
+  await expect(page.locator(".google-review")).toHaveCount(reviews.length);
+  await expect(page.locator("#reviews")).not.toContainText("Hirantha Dias");
 });

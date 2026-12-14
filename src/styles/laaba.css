@@ -127,12 +127,56 @@ html {
   background: none;
 }
 .lp-search {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 13px;
   height: 42px;
   border-top: 1px solid var(--line);
   font-size: 11px;
+}
+.lp-search-suggestions {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 30;
+  background: #fff;
+  border: 1px solid #dedfd5;
+  box-shadow: 0 18px 40px #0002;
+  padding: 8px;
+}
+.lp-search-suggestions > a,
+.lp-search-suggestions > button {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  text-align: left;
+  padding: 11px 14px;
+  border: 0;
+  background: #fff;
+  color: #25271f;
+  font-size: 12px;
+}
+.lp-search-suggestions > a:hover,
+.lp-search-suggestions > button:hover {
+  background: #f3f4ec;
+}
+.lp-search-suggestions small {
+  display: block;
+  font-size: 10px;
+  color: #777970;
+  margin-top: 4px;
+}
+.lp-search-suggestions > span {
+  display: block;
+  padding: 12px 14px;
+  color: #777970;
+}
+.lp-search-suggestions > button {
+  border-top: 1px solid #dedfd5;
+  color: #c23d2a;
 }
 .lp-search input {
   flex: 1;

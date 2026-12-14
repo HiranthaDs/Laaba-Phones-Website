@@ -11,6 +11,7 @@ import {
 import { useCatalog } from "../context/CatalogContext";
 import { useDocumentMeta } from "../hooks/useDocumentMeta";
 import HeroSlideshow from "../components/HeroSlideshow";
+import LocationSection from "../components/LocationSection";
 import BrandLogo from "../components/BrandLogo";
 import ProductCard from "../components/ProductCard";
 import SmartImage from "../components/SmartImage";
@@ -164,23 +165,6 @@ export default function Home() {
             loading="lazy"
           />
         </Link>
-        <Link to="/accessories" className="lp-collection accessories">
-          <span className="lp-kicker">THE LITTLE EXTRAS</span>
-          <h2>
-            Make it
-            <br />
-            all yours.
-          </h2>
-          <span className="lp-text-link">
-            Explore accessories <ArrowUpRight size={18} />
-          </span>
-          <SmartImage
-            src={accessory?.Image_URL1}
-            alternatives={accessory?.images}
-            imageWidth={500}
-            alt={accessory?.Product_Name || "Explore accessories"}
-          />
-        </Link>
       </section>
       <section className="lp-why" id="why-laaba">
         <div className="shell">
@@ -238,6 +222,29 @@ export default function Home() {
             Let's talk through your next upgrade <ArrowUpRight size={18} />
           </a>
         </div>
+      </section>
+      <LocationSection />
+      <section
+        className="lp-collections lp-accessories-after-map shell"
+        aria-label="Accessories for your phone"
+      >
+        <Link to="/accessories" className="lp-collection accessories">
+          <span className="lp-kicker">THE LITTLE EXTRAS</span>
+          <h2>
+            Make it
+            <br />
+            all yours.
+          </h2>
+          <span className="lp-text-link">
+            Explore accessories <ArrowUpRight size={18} />
+          </span>
+          <SmartImage
+            src={accessory?.Image_URL1}
+            alternatives={accessory?.images}
+            imageWidth={500}
+            alt={accessory?.Product_Name || "Explore accessories"}
+          />
+        </Link>
       </section>
       <GoogleReviews />
       <section className="lp-visit shell">

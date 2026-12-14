@@ -45,7 +45,7 @@ The original backend authentication remains in place. This work does not deploy 
 
 ## Customer reviews
 
-`src/data/reviews.json` contains 29 distinct supplied review entries, including multiple different entries from a few authors. One exact repeated Hirantha Dias entry was removed. Wording, spelling, emoji and translated text are retained. Google interface controls are omitted; truncated entries link to the business's Google Maps listing.
+`src/data/reviews.json` contains 28 supplied review entries, including multiple different entries from a few authors. The short Hirantha Dias review and an exact duplicate were removed at the client?s request. Wording, spelling, emoji and translated text are retained. Google interface controls are omitted; truncated entries link to the business's Google Maps listing.
 
 The supplied Google snapshot reports 5.0 from 42 reviews. Only the 29 provided entries are reproduced; no missing reviews are invented. Relative dates are labeled as captured dates, and the rating is identified as a snapshot. This is not a live Google review feed or a reviews-sheet integration: no separate reviews tab was supplied. Add future verified entries to the JSON file. No reviewer images were supplied, so cards use initials rather than invented portraits.
 
@@ -57,9 +57,11 @@ The new Laaba layout uses warm ivory, charcoal and yellow-green accents, a respo
 
 
 ## Location slideshow
-The home hero has three slides: a pale 3D Gampaha map with the location from the supplied Google embed, the business-provided 10,000+ customer message, and live catalog devices. MapLibre and OpenFreeMap supply the 3D view; attribution remains visible. Google Maps is available through the view switch; slow 3D connections keep the selected view and offer retry controls. Slides advance every 12 seconds, pause on hover/focus or manual navigation, and respect reduced-motion preferences.
+The home hero has three slides: one randomly selected local video, the business-provided 10,000+ customer message, and live catalog devices. The video slide advances after 30 seconds; other slides advance after 12 seconds. Slides pause on hover/focus or manual navigation and respect reduced-motion preferences.
 
 
 The live 3D map loads automatically on arrival, with real Gampaha buildings and the exact store pin. Its style is bundled locally and the tile host is preconnected. A small loading indicator keeps the map visible as it renders; Google Maps is available as a manual alternative; slow or failed 3D loads offer retry controls without switching the selected view. Mobile rendering caps pixel density and disables gesture handling so swipes scroll the page. A gentle camera orbit runs only while the map is visible, respects reduced motion, and has a pause control. The first hero slide waits for the map before starting its slideshow timer.
 
-The Google-style review carousel includes all 29 supplied review entries, advances every five seconds, and pauses on hover, focus, touch, when off-screen, or in a hidden tab. Reduced-motion preferences disable autoplay. Search, manual arrows, and an all-reviews grid are available. The 5.0 / 42 rating is explicitly identified as the supplied capture, not a live Google API feed.
+The Google-style review carousel includes all 28 supplied review entries, advances every five seconds, and pauses on hover, focus, touch, when off-screen, or in a hidden tab. Reduced-motion preferences disable autoplay. Search, manual arrows, and an all-reviews grid are available. The 5.0 / 42 rating is explicitly identified as the supplied capture, not a live Google API feed.
+
+The home hero randomly selects one of the three locally hosted `public/assets/Videos/hero video*.mp4` files on each page load. Only the selected video is requested, after the initial document load. The 3D Gampaha map sits after the upgrade advice and starts loading as the visitor approaches it; the accessories feature follows the map. Header search suggests matching products from the current Google Sheet catalog and submits a trimmed query to `/shop`.

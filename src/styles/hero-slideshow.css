@@ -758,6 +758,112 @@
     padding: 10px 12px;
   }
 }
+.atlas-video-stage {
+  position: relative;
+  height: min(620px, 60vw);
+  min-height: 460px;
+  background: #171717;
+  overflow: hidden;
+  isolation: isolate;
+}
+.atlas-video-stage video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.atlas-video-shade {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, #101010b8, #10101055 55%, #10101012),
+    linear-gradient(0deg, #10101055, transparent 40%);
+}
+.atlas-video-copy {
+  position: absolute;
+  left: clamp(28px, 6vw, 90px);
+  bottom: clamp(38px, 8vw, 95px);
+  z-index: 1;
+  max-width: 790px;
+  color: white;
+}
+.atlas-video-copy > span,
+.atlas-video-caption {
+  font-size: 10px;
+  letter-spacing: 0.17em;
+}
+.atlas-video-copy h1 {
+  font-size: clamp(46px, 6.2vw, 96px);
+  font-weight: 450;
+  line-height: 1.02;
+  letter-spacing: -0.065em;
+  margin: 20px 0;
+}
+.atlas-video-copy h1 em {
+  color: #ff5744;
+  font-style: normal;
+}
+.atlas-video-copy p {
+  font-size: 15px;
+  color: #f2f2f2;
+}
+.atlas-video-copy > div {
+  display: flex;
+  gap: 14px;
+  margin-top: 30px;
+  flex-wrap: wrap;
+}
+.atlas-video-copy a {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  background: #fa482f;
+  padding: 15px 20px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.atlas-video-copy a + a {
+  background: #ffffff22;
+  border: 1px solid #ffffff90;
+}
+.atlas-video-caption {
+  position: absolute;
+  right: 25px;
+  bottom: 20px;
+  color: #fff;
+  opacity: 0.7;
+}
+@media (max-width: 700px) {
+  .atlas-video-stage {
+    height: 570px;
+    min-height: 0;
+  }
+  .atlas-video-stage video {
+    object-position: center;
+  }
+  .atlas-video-copy {
+    left: 22px;
+    right: 22px;
+    bottom: 48px;
+    padding: 18px;
+    background: #101010a8;
+    backdrop-filter: blur(5px);
+  }
+  .atlas-video-copy h1 {
+    font-size: clamp(42px, 12vw, 62px);
+  }
+  .atlas-video-copy p {
+    font-size: 12px;
+  }
+  .atlas-video-copy a {
+    padding: 12px 14px;
+    font-size: 10px;
+  }
+  .atlas-video-caption {
+    display: none;
+  }
+}
 @media (prefers-reduced-motion: no-preference) {
   .atlas-slide:not([hidden]) .atlas-heading {
     animation: atlas-reveal 0.45s ease both;

@@ -1,11 +1,4 @@
-import {
-  lazy,
-  Suspense,
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-} from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   ArrowUpRight,
@@ -14,7 +7,6 @@ import {
   Pause,
   Play,
   MapPin,
-  Phone,
   ShieldCheck,
   ScanLine,
   MessageCircle,
@@ -26,9 +18,8 @@ import { conditionGroup } from "../lib/condition";
 import SmartImage from "./SmartImage";
 import "../styles/hero-slideshow.css";
 
-const LocationMap = lazy(() => import("./LocationMap"));
 const slides = [
-  "Find us in Gampaha",
+  "Discover Laaba Phones",
   "The Laaba community",
   "Explore the collection",
 ];
@@ -41,17 +32,9 @@ export default function HeroSlideshow() {
   );
   const [hovered, setHovered] = useState(false);
   const [visible, setVisible] = useState(true);
-  const [google, setGoogle] = useState(false);
-  const [mapReady, setMapReady] = useState(false);
-  const [mapFailed, setMapFailed] = useState(false);
-  const [mapAttempt, setMapAttempt] = useState(0);
+  const [videoIndex] = useState(() => Math.floor(Math.random() * 3));
+  const [canLoadVideo, setCanLoadVideo] = useState(false);
   const root = useRef(null);
-  const onReady = useCallback(() => {
-    setMapReady(true);
-    setMapFailed(false);
-  }, []);
-  const onFailure = useCallback(() => setMapFailed(true), []);
-  const store = CONFIG.stores[0];
   const available = products.filter(
     (p) =>
       p.category === "Mobile" &&
@@ -70,6 +53,15 @@ export default function HeroSlideshow() {
     )
     .slice(0, 3);
 
+  useEffect(() => {
+    if (document.readyState === "complete") {
+      setCanLoadVideo(true);
+      return;
+    }
+    const load = () => setCanLoadVideo(true);
+    window.addEventListener("load", load, { once: true });
+    return () => window.removeEventListener("load", load);
+  }, []);
   useEffect(() => {
     const media = window.matchMedia("(prefers-reduced-motion: reduce)");
     const motion = () => {
@@ -92,20 +84,13 @@ export default function HeroSlideshow() {
     };
   }, []);
   useEffect(() => {
-    if (
-      !playing ||
-      hovered ||
-      !visible ||
-      google ||
-      (active === 0 && !mapReady && !mapFailed)
-    )
-      return;
+    if (!playing || hovered || !visible) return;
     const timer = setTimeout(
       () => setActive((value) => (value + 1) % slides.length),
-      12000,
+      active === 0 ? 30000 : 12000,
     );
     return () => clearTimeout(timer);
-  }, [active, playing, hovered, visible, google, mapReady, mapFailed]);
+  }, [active, playing, hovered, visible]);
   const go = (index) => {
     setActive((index + slides.length) % slides.length);
     setPlaying(false);
@@ -136,126 +121,45 @@ export default function HeroSlideshow() {
             className="atlas-slide"
             role="group"
             aria-roledescription="slide"
-            aria-label="1 of 3: Find us in Gampaha"
+            aria-label="1 of 3: Discover Laaba Phones"
           >
-            <div className="atlas-heading">
-              <h1>
-                Your next upgrade.
-                <br />
-                <span>Right here in Gampaha.</span>
-              </h1>
-              <div>
-                <p>
-                  Find the phone. Meet the people.
+            <div className="atlas-video-stage">
+              {canLoadVideo && (
+                <video
+                  key={videoIndex}
+                  autoPlay
+                  muted
+                  loop
+                  playsInline
+                  preload="metadata"
+                  aria-label="Laaba Phones featured video"
+                >
+                  <source
+                    src={`/assets/Videos/hero%20video${videoIndex + 1}.mp4`}
+                    type="video/mp4"
+                  />
+                </video>
+              )}
+              <div className="atlas-video-shade" />
+              <div className="atlas-video-copy">
+                <span>LAABA PHONES / GAMPAHA</span>
+                <h1>
+                  Find the phone
                   <br />
-                  Visit Laaba Phones and make your next upgrade a little more
-                  personal.
-                </p>
-                <a href={CONFIG.reviewsUrl} target="_blank" rel="noreferrer">
-                  Get directions <ArrowUpRight size={17} />
-                </a>
-              </div>
-            </div>
-            <div className={`atlas-location ${google ? "is-google" : ""}`}>
-              <div className="atlas-map-top">
-                <span>
-                  <i /> GAMPAHA, SRI LANKA
-                </span>
-                <div role="group" aria-label="Map view">
-                  <button
-                    aria-pressed={!google}
-                    onClick={() => {
-                      setGoogle(false);
-                      setMapFailed(false);
-                      if (google || mapFailed) {
-                        setMapReady(false);
-                        setMapAttempt((value) => value + 1);
-                      }
-                    }}
-                  >
-                    3D view
-                  </button>
-                  <button aria-pressed={google} onClick={() => setGoogle(true)}>
-                    Google Maps <ArrowUpRight size={12} />
-                  </button>
-                </div>
-              </div>
-              {!google && (
-                <>
-                  <Suspense fallback={null}>
-                    <LocationMap
-                      key={mapAttempt}
-                      onReady={onReady}
-                      onFailure={onFailure}
-                    />
-                  </Suspense>
-                  <div className="atlas-map-fade" aria-hidden="true" />
-                  {!mapReady && !mapFailed && (
-                    <div className="atlas-map-status" role="status">
-                      <span /> Loading live 3D map?
-                    </div>
-                  )}
-                  {mapFailed && (
-                    <div className="atlas-map-retry" role="status">
-                      <span>The 3D map is taking longer to connect.</span>
-                      <button
-                        onClick={() => {
-                          setMapFailed(false);
-                          setMapReady(false);
-                          setMapAttempt((value) => value + 1);
-                        }}
-                      >
-                        Retry 3D map
-                      </button>
-                      <button onClick={() => setGoogle(true)}>
-                        Open Google Maps
-                      </button>
-                    </div>
-                  )}
-                </>
-              )}
-              {google && (
-                <iframe
-                  src={store.embed}
-                  width="800"
-                  height="600"
-                  title="Exact Laaba Phones location on Google Maps"
-                  style={{ border: 0 }}
-                  allowFullScreen
-                  loading="lazy"
-                  referrerPolicy="strict-origin-when-cross-origin"
-                />
-              )}
-              <div className="atlas-address">
-                <span className="atlas-address-icon">
-                  <MapPin size={20} />
-                </span>
+                  <em>that feels like yours.</em>
+                </h1>
+                <p>Brand new or pre-owned. Your next great phone is waiting.</p>
                 <div>
-                  <strong>Laaba Phones</strong>
-                  <p>
-                    {store.streetAddress}
-                    <br />
-                    Gampaha, Sri Lanka
-                  </p>
-                  <div>
-                    <a
-                      href={CONFIG.reviewsUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                    >
-                      Visit our store <ArrowUpRight size={15} />
-                    </a>
-                    <a
-                      href={`tel:${CONFIG.phone}`}
-                      aria-label="Call Laaba Phones"
-                    >
-                      <Phone size={15} />
-                    </a>
-                  </div>
+                  <Link to="/phones">
+                    Explore phones <ArrowUpRight size={17} />
+                  </Link>
+                  <Link to="/#visit-gampaha">
+                    Find our store <ArrowUpRight size={17} />
+                  </Link>
                 </div>
               </div>
-              <span className="atlas-coordinates">
-                7.094039° N &nbsp; 79.993680° E
+              <span className="atlas-video-caption">
+                A BETTER WAY TO UPGRADE / GAMPAHA
               </span>
             </div>
           </div>

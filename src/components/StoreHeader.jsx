@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { Search, ShoppingBag, Menu, X, ArrowUpRight } from "lucide-react";
 import { useCart } from "../context/CartContext";
+import { useCatalog } from "../context/CatalogContext";
 export function StoreBrand() {
   return (
     <span className="laaba-brand">
@@ -22,11 +23,26 @@ export function StoreBrand() {
 }
 export default function StoreHeader() {
   const { count } = useCart();
+  const { products } = useCatalog();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
+  const [searchFocused, setSearchFocused] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
   useEffect(() => setOpen(false), [location]);
+  useEffect(() => {
+    if (location.pathname === "/shop")
+      setQuery(new URLSearchParams(location.search).get("q") || "");
+  }, [location.pathname, location.search]);
+  const searchTokens = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const suggestions =
+    searchTokens.length && query.trim().length >= 2
+      ? products
+          .filter((product) =>
+            searchTokens.every((token) => product._searchText?.includes(token)),
+          )
+          .slice(0, 5)
+      : [];
   useEffect(() => {
     const close = (e) => {
       if (e.key === "Escape") setOpen(false);
@@ -80,7 +96,12 @@ export default function StoreHeader() {
           role="search"
           onSubmit={(e) => {
             e.preventDefault();
-            navigate(`/shop?q=${encodeURIComponent(query)}`);
+            setSearchFocused(false);
+            navigate(
+              query.trim()
+                ? `/shop?q=${encodeURIComponent(query.trim())}`
+                : "/shop",
+            );
           }}
         >
           <Search size={17} />
@@ -90,10 +111,51 @@ export default function StoreHeader() {
             placeholder="Find your next phone. Search model, brand or storage…"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
+            onFocus={() => setSearchFocused(true)}
+            onBlur={() => window.setTimeout(() => setSearchFocused(false), 150)}
+            onKeyDown={(e) => {
+              if (e.key === "Escape") setSearchFocused(false);
+            }}
+            autoComplete="off"
           />
           <button>
             Search <ArrowUpRight size={16} />
           </button>
+          {searchFocused && query.trim().length >= 2 && (
+            <div
+              className="lp-search-suggestions"
+              role="listbox"
+              aria-label="Product suggestions"
+            >
+              {suggestions.length ? (
+                suggestions.map((product) => (
+                  <Link
+                    key={product.Product_ID}
+                    role="option"
+                    aria-selected="false"
+                    to={`/product/${encodeURIComponent(product.Product_ID)}`}
+                    onClick={() => setSearchFocused(false)}
+                  >
+                    <span>
+                      {product.Product_Name}
+                      <small>
+                        {product.Brand} ?{" "}
+                        {product.Condition || "Condition to confirm"}
+                      </small>
+                    </span>
+                    <ArrowUpRight size={16} />
+                  </Link>
+                ))
+              ) : (
+                <span>
+                  No matching products. Press Search to see all results.
+                </span>
+              )}
+              <button type="submit">
+                See all results for ?{query.trim()}? <ArrowUpRight size={15} />
+              </button>
+            </div>
+          )}
         </form>
       </header>
     </>
