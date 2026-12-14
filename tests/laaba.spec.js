@@ -362,6 +362,8 @@ test("home shows the requested brands and wraps new/used filters on mobile", asy
     await expect(
       page.locator(`.lp-brand-strip a[href="/phones?brand=${brand}"]`),
     ).toBeVisible();
+  await expect(page.locator(".lp-brand-strip .brand-logo--apple .brand-logo__symbol")).toBeVisible();
+  await expect(page.locator(".atlas-orbit-control")).toHaveCount(0);
   const tabs = page.getByRole("group", { name: "Phone collections" });
   await tabs.getByRole("button", { name: "Brand new", exact: true }).click();
   await expect(page.locator(".lp-picks .product-card h3")).toHaveText(

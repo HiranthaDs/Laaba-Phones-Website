@@ -829,25 +829,6 @@
   border-radius: 50%;
   background: var(--atlas-red);
 }
-.atlas-orbit-control {
-  position: absolute;
-  right: 20px;
-  bottom: 75px;
-  z-index: 4;
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  background: #fffffff2;
-  border: 1px solid #ddd;
-  padding: 12px;
-  font-size: 8px;
-  letter-spacing: 0.05em;
-  border-radius: 3px;
-  color: #444;
-}
-.atlas-orbit-control svg {
-  color: var(--atlas-red);
-}
 .atlas-map-retry {
   position: absolute;
   top: 75px;
@@ -877,13 +858,6 @@
   .atlas-map-canvas .maplibregl-canvas-container,
   .atlas-map-canvas canvas {
     touch-action: pan-y !important;
-  }
-  .atlas-orbit-control {
-    top: 65px;
-    bottom: auto;
-    right: 0;
-    padding: 10px;
-    font-size: 7px;
   }
 }
 .atlas-community {

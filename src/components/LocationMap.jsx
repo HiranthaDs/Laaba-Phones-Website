@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 import { Map, Marker, NavigationControl, setWorkerUrl } from "maplibre-gl";
-import { Pause, Play } from "lucide-react";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 import "maplibre-gl/dist/maplibre-gl.css";
 import mapStyle from "../data/gampaha-map-style.json";
@@ -149,17 +148,6 @@ export default function LocationMap({ onReady, onFailure }) {
         className="atlas-map-canvas"
         aria-label="3D map of Laaba Phones in Gampaha"
       />
-      {ready && (
-        <button
-          className="atlas-orbit-control"
-          data-playback
-          aria-label={orbit ? "Pause map orbit" : "Play map orbit"}
-          onClick={() => setOrbit(!orbit)}
-        >
-          {orbit ? <Pause size={13} /> : <Play size={13} />}
-          <span>{orbit ? "LIVE 3D / ORBITING" : "LIVE 3D / PAUSED"}</span>
-        </button>
-      )}
     </>
   );
 }

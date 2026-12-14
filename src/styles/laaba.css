@@ -1214,7 +1214,7 @@ html {
     font-size: 16px;
     gap: 6px;
   }
-  .lp-brand-strip > a svg {
+  .lp-brand-strip > a > svg {
     display: none;
   }
   .lp-picks,
