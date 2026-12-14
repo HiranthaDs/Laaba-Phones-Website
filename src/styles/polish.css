@@ -1,44 +1,53 @@
+/* The sheet is opaque from its first frame. Only the final lift reveals the page. */
 .laaba-route-splash {
   position: fixed;
   inset: 0;
-  z-index: 300;
+  z-index: 2000;
+  isolation: isolate;
   display: grid;
-  place-content: center;
-  gap: 15px;
-  overflow: hidden;
-  background: radial-gradient(circle at 50% 35%, #f4ff9a 0, #e4f367 52%, #c8dc4d 100%);
+  place-items: center;
   color: #25271f;
-  text-align: center;
-  pointer-events: none;
-  will-change: clip-path;
-  animation: laaba-route-splash var(--splash-duration, 1600ms) cubic-bezier(.65, 0, .24, 1) both;
+  background: linear-gradient(150deg, #f1fa9c, #e4f367 58%, #d1e453);
+  touch-action: none;
+  animation: laaba-curtain var(--splash-duration) both;
 }
-.laaba-route-splash::before,
 .laaba-route-splash::after {
   content: '';
   position: absolute;
-  width: min(58vmax, 680px);
-  aspect-ratio: 1;
-  border-radius: 45% 55% 62% 38% / 55% 42% 58% 45%;
-  background: #fff8;
-  filter: blur(22px);
-  pointer-events: none;
-  animation: laaba-route-liquid var(--splash-duration, 1600ms) ease-in-out both;
+  top: calc(100% - 1px);
+  inset-inline: 0;
+  height: 8vmin;
+  border-radius: 0 0 68% 30% / 0 0 100% 80%;
+  background: #d1e453;
 }
-.laaba-route-splash::before { top: -36vmax; left: -18vmax; }
-.laaba-route-splash::after { right: -24vmax; bottom: -38vmax; background: #b6cc42aa; animation-direction: reverse; }
-.laaba-route-splash .laaba-brand { position: relative; z-index: 1; justify-content: center; animation: laaba-route-mark var(--splash-duration, 1600ms) ease-out both; }
-.laaba-route-splash > span:last-child { position: relative; z-index: 1; margin-top: 10px; font-size: 11px; font-weight: 750; letter-spacing: .15em; animation: laaba-route-mark var(--splash-duration, 1600ms) ease-out both; }
-@keyframes laaba-route-splash {
-  0% { clip-path: circle(0 at 50% 110%); }
-  22%, 84% { clip-path: circle(150vmax at 50% 50%); }
-  100% { clip-path: circle(0 at 50% -10%); }
+.route-signature {
+  position: relative;
+  padding: 12px 0;
+  animation: laaba-signature var(--splash-duration) both;
 }
-@keyframes laaba-route-liquid { from { transform: translate3d(-10%, 12%, 0) rotate(-25deg); } to { transform: translate3d(15%, -12%, 0) rotate(35deg); } }
-@keyframes laaba-route-mark { 0%, 14% { opacity: 0; transform: translateY(24px) scale(.88); } 26%, 80% { opacity: 1; transform: translateY(0) scale(1); } 100% { opacity: 0; transform: translateY(-18px) scale(1.05); } }
-@supports not (clip-path: circle(10% at 50% 50%)) {
-  .laaba-route-splash { animation-name: laaba-route-fade; }
-  @keyframes laaba-route-fade { 0%, 100% { opacity: 0; } 30%, 70% { opacity: 1; } }
+.route-signature .laaba-brand { color: #25271f; }
+.route-signature > i {
+  display: block;
+  width: 100%;
+  height: 2px;
+  margin-top: 18px;
+  border-radius: 2px;
+  background: currentColor;
+  transform-origin: left center;
+  animation: laaba-underline var(--splash-duration) both;
+}
+@keyframes laaba-curtain {
+  0%, 72% { transform: translateY(0); animation-timing-function: cubic-bezier(.65, 0, .3, 1); }
+  100% { transform: translateY(calc(-100% - 8vmin)); }
+}
+@keyframes laaba-signature {
+  0% { opacity: 0; transform: translateY(10px); }
+  18%, 72% { opacity: 1; transform: translateY(0); }
+  94%, 100% { opacity: 0; transform: translateY(-10px); }
+}
+@keyframes laaba-underline {
+  0%, 10% { transform: scaleX(0); }
+  66%, 100% { transform: scaleX(1); }
 }
 .laaba-chat { position: fixed; right: max(18px, env(safe-area-inset-right)); bottom: max(18px, env(safe-area-inset-bottom)); z-index: 120; }
 .laaba-chat-trigger { display: flex; align-items: center; gap: 9px; min-height: 58px; padding: 6px 15px 6px 6px; border: 1px solid #137b43; border-radius: 999px; background: #147e49; color: #fff; box-shadow: 0 12px 32px #06432245; cursor: pointer; }
@@ -90,5 +99,6 @@
   .laaba-chat-trigger { padding-right: 10px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .laaba-route-splash, .laaba-route-splash::before, .laaba-route-splash::after, .laaba-route-splash .laaba-brand, .laaba-route-splash > span:last-child, .laaba-chat-panel { animation: none; }
+  .laaba-route-splash { display: none; }
+  .laaba-chat-panel { animation: none; }
 }

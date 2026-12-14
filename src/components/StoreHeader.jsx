@@ -7,7 +7,7 @@ export function StoreBrand() {
   return (
     <span className="laaba-brand">
       <img
-        src="/laaba-logo.png"
+        src="/laaba-mark-144.png"
         alt="Laaba Phones logo"
         width="48"
         height="48"

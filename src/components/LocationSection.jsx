@@ -73,10 +73,10 @@ export default function LocationSection() {
             </span>
           </div>
           <Suspense fallback={null}>
-            <LocationMap key={mapAttempt} onReady={onReady} onFailure={onFailure} />
+            {nearby && <LocationMap key={mapAttempt} onReady={onReady} onFailure={onFailure} />}
           </Suspense>
           <div className="atlas-map-fade" aria-hidden="true" />
-          {!mapReady && !mapFailed && (
+          {nearby && !mapReady && !mapFailed && (
             <div className="atlas-map-status" role="status">
               <span /> Loading 3D map
             </div>

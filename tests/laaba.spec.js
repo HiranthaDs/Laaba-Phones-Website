@@ -432,6 +432,51 @@ test("main shopping pages fit phone, tablet and desktop screens", async ({ page 
     }
   }
 });
+for (const width of [390, 1440]) {
+  test(`destination is covered on its first frame at ${width}px, including Back during the reveal`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.addInitScript(() => {
+      window.routePaints = [];
+      let previousMain;
+      function sample() {
+        const main = document.getElementById("main-content");
+        if (main && main !== previousMain) {
+          previousMain = main;
+          const w = document.documentElement.clientWidth;
+          const h = document.documentElement.clientHeight;
+          const points = [[1, 1], [w - 2, 1], [w / 2, h / 2], [1, h - 2], [w - 2, h - 2]];
+          window.routePaints.push({
+            path: location.pathname,
+            covered: points.every(([x, y]) => !!document.elementFromPoint(x, y)?.closest(".laaba-route-splash")),
+            locked: document.getElementById("root").inert,
+          });
+        }
+        requestAnimationFrame(sample);
+      }
+      requestAnimationFrame(sample);
+    });
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await page.getByRole("link", { name: /Explore all phones/ }).click();
+    await expect.poll(() => page.evaluate(() => window.routePaints.length)).toBe(2);
+    await page.goBack();
+    await expect.poll(() => page.evaluate(() => window.routePaints)).toEqual(
+      ["/", "/phones", "/"].map(path => ({ path, covered: true, locked: true })),
+    );
+    await expect(page.locator(".laaba-route-splash")).toHaveCount(0);
+    await expect(page.locator("#root")).toHaveJSProperty("inert", false);
+    await expect(page.getByRole("button", { name: "Open WhatsApp options" })).toBeEnabled();
+  });
+}
+test("the cover releases after a query-only Back even when animation events are unavailable", async ({ page }) => {
+  await page.goto("/phones");
+  await page.addStyleTag({ content: ".laaba-route-splash { animation: none !important; }" });
+  await page.locator("header").getByRole("link", { name: "Pre-owned phones" }).click();
+  await expect(page.locator("#root")).toHaveJSProperty("inert", true);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/phones$/);
+  await expect(page.locator(".laaba-route-splash")).toHaveCount(0);
+  await expect(page.locator("#root")).toHaveJSProperty("inert", false);
+});
 test("reduced motion navigation skips the branded splash", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
