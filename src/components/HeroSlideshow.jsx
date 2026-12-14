@@ -240,6 +240,7 @@ export default function HeroSlideshow() {
                     key={product.Product_ID}
                     className="atlas-device"
                     to={`/product/${encodeURIComponent(product.Product_ID)}`}
+                    state={{ fromProductCard: true }}
                   >
                     <span className="atlas-device-index">
                       0{index + 1} / {product.Condition || "Confirm condition"}

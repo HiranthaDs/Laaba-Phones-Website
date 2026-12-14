@@ -416,9 +416,16 @@ test("top navigation and cart show the transition, while product opens show it t
       await expect(page.locator(".laaba-route-splash")).toBeVisible();
       await expect(page.locator(".laaba-route-splash")).toHaveCount(0);
     } else {
-      await expect(page.locator(".laaba-route-splash")).toHaveCount(0);
+      await expect(page.locator(".laaba-route-splash")).toHaveCount(0, { timeout: 250 });
     }
   }
+  const search = page.getByRole("searchbox", { name: "Search phones and accessories" });
+  await search.fill("Galaxy");
+  await page.getByRole("option", { name: /Galaxy S23/ }).click();
+  await expect(page.locator(".laaba-route-splash")).toBeVisible();
+  await page.getByRole("link", { name: "Laaba Phones home" }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.locator(".laaba-route-splash")).toHaveCount(0, { timeout: 250 });
 });
 test("main shopping pages fit phone, tablet and desktop screens", async ({ page }) => {
   test.setTimeout(90_000);
@@ -433,7 +440,7 @@ test("main shopping pages fit phone, tablet and desktop screens", async ({ page 
   }
 });
 for (const width of [390, 1440]) {
-  test(`destination is covered on its first frame at ${width}px, including Back during the reveal`, async ({ page }) => {
+  test(`phones is covered on its first frame and Back reveals home immediately at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });
     await page.addInitScript(() => {
       window.routePaints = [];
@@ -459,9 +466,10 @@ for (const width of [390, 1440]) {
     await page.getByRole("link", { name: /Explore all phones/ }).click();
     await expect.poll(() => page.evaluate(() => window.routePaints.length)).toBe(2);
     await page.goBack();
-    await expect.poll(() => page.evaluate(() => window.routePaints)).toEqual(
-      ["/", "/phones", "/"].map(path => ({ path, covered: true, locked: true })),
-    );
+    await expect.poll(() => page.evaluate(() => window.routePaints.slice(1))).toEqual([
+      { path: "/phones", covered: true, locked: true },
+      { path: "/", covered: false, locked: false },
+    ]);
     await expect(page.locator(".laaba-route-splash")).toHaveCount(0);
     await expect(page.locator("#root")).toHaveJSProperty("inert", false);
     await expect(page.getByRole("button", { name: "Open WhatsApp options" })).toBeEnabled();
@@ -483,6 +491,37 @@ test("reduced motion navigation skips the branded splash", async ({ page }) => {
   await page.getByRole("link", { name: /Explore all phones/ }).click();
   await expect(page).toHaveURL(/\/phones$/);
   await expect(page.locator(".laaba-route-splash")).toHaveCount(0);
+});
+test("a slow startup hands off to product skeletons after the transition budget", async ({ page }) => {
+  let releaseScript, releaseCatalog;
+  const scriptGate = new Promise(resolve => { releaseScript = resolve; });
+  const catalogGate = new Promise(resolve => { releaseCatalog = resolve; });
+  await page.route("**/src/main.jsx", async route => {
+    await scriptGate;
+    await route.continue();
+  });
+  await page.route("https://script.google.com/macros/s/**/exec*", async route => {
+    await catalogGate;
+    await route.fulfill({ json: { ok: true, products, sheet: "Products" } });
+  });
+  try {
+    await page.goto("/product/used-apple", { waitUntil: "commit" });
+    await expect(page.getByRole("status", { name: "Loading storefront" })).toBeVisible();
+    await page.waitForFunction(() => performance.now() >= 1800);
+    releaseScript();
+    await expect(page.locator(".detail-page .product-skeleton").first()).toBeVisible();
+    await expect(page.locator(".laaba-route-splash")).toHaveCount(0, { timeout: 250 });
+    await expect(page.getByRole("status", { name: "Loading products" })).toBeVisible();
+    await page.getByRole("link", { name: "Shop all", exact: true }).click();
+    await expect(page.locator(".laaba-route-splash")).toBeVisible();
+    await expect(page.locator(".laaba-route-splash")).toHaveCount(0, { timeout: 2000 });
+    await expect(page.getByRole("status", { name: "Loading products" })).toBeVisible();
+    await expect(page.locator("#root")).toHaveJSProperty("inert", false);
+  } finally {
+    releaseScript();
+    releaseCatalog();
+  }
+  await expect(page.locator(".product-card").first()).toBeVisible();
 });
 test("catalog loading uses product-shaped placeholders and iPhone promotion uses the supplied photo", async ({ page }) => {
   let releaseCatalog;

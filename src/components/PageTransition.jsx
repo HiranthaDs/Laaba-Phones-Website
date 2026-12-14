@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigationType } from 'react-router-dom';
 import { StoreBrand } from './StoreHeader';
 
 const productCountKey = 'laaba-product-opens';
@@ -20,7 +20,8 @@ function allowProductIntro() {
 }
 
 export default function PageTransition({ children }) {
-  const { pathname, search, hash, key } = useLocation();
+  const { pathname, search, hash, key, state } = useLocation();
+  const navigationType = useNavigationType();
   const previous = useRef(null);
   const content = useRef(null);
   const focusAfterNavigation = useRef(false);
@@ -31,7 +32,7 @@ export default function PageTransition({ children }) {
     previous.current = { pathname, search };
     const pathChanged = from?.pathname !== pathname;
     const preownedLink = pathname === '/phones' && search === '?condition=preowned';
-    if (!pathChanged && !(preownedLink && from.search !== search)) return;
+    if (!pathChanged && !(from.search !== search && (preownedLink || state?.fromHeader))) return;
 
     if (from && pathChanged) {
       focusAfterNavigation.current = true;
@@ -39,9 +40,13 @@ export default function PageTransition({ children }) {
     }
 
     const product = pathname.startsWith('/product/');
-    if (pathname.startsWith('/admin') || document.hidden ||
+    const duration = product ? 1800 : 1600;
+    // A document download uses part of the same budget as its first animation.
+    const remaining = from ? duration : Math.round(duration - performance.now());
+    const returningHome = pathname === '/' && (from || performance.getEntriesByType('navigation')[0]?.type === 'back_forward');
+    if (returningHome || remaining <= 0 || pathname.startsWith('/admin') || document.hidden ||
         window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
-        (product && !allowProductIntro())) {
+        (product && state?.fromProductCard && (navigationType === 'POP' || !allowProductIntro()))) {
       setSplash(null);
       if (focusAfterNavigation.current && !document.getElementById('root').inert) {
         content.current?.focus({ preventScroll: true });
@@ -49,9 +54,9 @@ export default function PageTransition({ children }) {
       }
     } else {
       // Layout effects finish before paint, including on a direct or history visit.
-      setSplash({ key, duration: product ? 1800 : 1600 });
+      setSplash({ key, duration: remaining });
     }
-  }, [pathname, search, key]);
+  }, [pathname, search, key, state, navigationType]);
 
   useLayoutEffect(() => {
     if (!splash) {
@@ -70,7 +75,7 @@ export default function PageTransition({ children }) {
     motion.addEventListener('change', finish);
     document.addEventListener('visibilitychange', onVisibility);
     // A cancelled or unavailable CSS animation must still release the page.
-    const deadline = window.setTimeout(finish, splash.duration + 200);
+    const deadline = window.setTimeout(finish, splash.duration);
     return () => {
       root.inert = false;
       window.clearTimeout(deadline);

@@ -68,13 +68,13 @@ export default function StoreHeader() {
             aria-label="Main navigation"
           >
             <NavLink to="/phones?condition=preowned">Pre-owned phones</NavLink>
-            <NavLink to="/shop">Shop all</NavLink>
+            <NavLink to="/shop" state={{ fromHeader: true }}>Shop all</NavLink>
             <Link to="/#why-laaba">Why Laaba</Link>
             <Link to="/#reviews">Reviews</Link>
             <NavLink to="/about">Visit us</NavLink>
           </nav>
           <div className="lp-header-actions">
-            <Link to="/shop" aria-label="Search products">
+            <Link to="/shop" state={{ fromHeader: true }} aria-label="Search products">
               <Search size={21} />
             </Link>
             <Link to="/cart" aria-label={`Shopping bag, ${count} items`}>
@@ -101,6 +101,7 @@ export default function StoreHeader() {
               query.trim()
                 ? `/shop?q=${encodeURIComponent(query.trim())}`
                 : "/shop",
+              { state: { fromHeader: true } },
             );
           }}
         >

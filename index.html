@@ -7,8 +7,13 @@
 <meta name="description" content="Your next great phone. A little less. Explore pre-owned phones and everyday upgrades at Laaba Phones, Gampaha. Call 077 901 9714." />
 <meta name="theme-color" content="#25271f" />
 <style>
-  @media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
-    #root:empty { position: fixed; inset: 0; background: #e4f367; }
+  .startup-skeleton { display: none; }
+  @media (scripting: enabled) {
+    .startup-skeleton { display: grid; gap: 18px; margin: 32px auto; width: min(92%, 1120px); }
+    .startup-skeleton span { display: block; background: #eff0e9; border-radius: 8px; }
+    .startup-skeleton span:first-child { width: 38%; height: 28px; }
+    .startup-skeleton span:nth-child(2) { height: clamp(160px, 32vh, 340px); }
+    .startup-skeleton span:last-child { width: 62%; height: 16px; }
   }
 </style>
 <link rel="preload" href="/laaba-mark-144.png" as="image" />
@@ -25,5 +30,9 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;450;500;550;600;650;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
 </head>
-<body><div id="root"></div><noscript>Laaba Phones, Gampaha. Explore pre-owned phones with personal advice. Enable JavaScript to browse our catalog, or call 077 901 9714.</noscript><script type="module" src="/src/main.jsx"></script></body>
+<body>
+<div id="root"><div class="startup-skeleton" role="status" aria-label="Loading storefront"><span></span><span></span><span></span></div></div>
+<noscript>Laaba Phones, Gampaha. Explore pre-owned phones with personal advice. Enable JavaScript to browse our catalog, or call 077 901 9714.</noscript>
+<script type="module" src="/src/main.jsx"></script>
+</body>
 </html>
