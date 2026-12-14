@@ -67,7 +67,7 @@ test.beforeEach(async ({ page }) => {
     }),
   );
 });
-test("mobile hero stays wide and map opens store actions", async ({ page }) => {
+test("mobile hero stays wide and map shows store details", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
 
@@ -77,17 +77,12 @@ test("mobile hero stays wide and map opens store actions", async ({ page }) => {
   expect(size.width / size.height).toBeGreaterThan(1.7);
   await expect(videoStage.locator(".atlas-video-copy, .atlas-video-caption")).toHaveCount(0);
 
-  await expect(page.locator(".atlas-address")).toBeHidden();
-  await expect(page.locator(".atlas-coordinates")).toBeHidden();
+  await expect(page.locator(".atlas-address")).toBeVisible();
+  await expect(page.locator(".atlas-coordinates")).toBeVisible();
   await expect(page.locator(".atlas-map-top button, .atlas-orbit-control")).toHaveCount(0);
-  await page.locator(".atlas-mobile-map-open").click();
-  const dialog = page.getByRole("dialog", { name: "How can we help?" });
-  await expect(dialog).toBeVisible();
-  await expect(dialog.getByRole("link", { name: /Get directions/ })).toBeVisible();
-  await expect(dialog.getByRole("link", { name: /Call/ })).toHaveAttribute("href", /^tel:/);
-  await expect(dialog.getByRole("link", { name: /WhatsApp/ })).toBeVisible();
-  await page.getByRole("button", { name: "Close store options" }).click();
-  await expect(dialog).not.toBeVisible();
+  await expect(page.locator(".atlas-address").getByRole("link", { name: /Visit our store/ })).toBeVisible();
+  await expect(page.locator(".atlas-address").getByRole("link", { name: "Call Laaba Phones" })).toHaveAttribute("href", /^tel:/);
+  await expect(page.locator(".atlas-mobile-map-open")).toHaveCount(0);
 
   await page.goto("/brands");
   const pixelLogo = page.locator(".brand-directory-logo .brand-logo--google img");
@@ -343,7 +338,7 @@ test("reviews autoplay, pause on interaction, loop, and respect reduced motion",
   ).toBe(true);
 });
 
-test("home shows the requested brands and wraps new/used filters on mobile", async ({
+test("home shows the requested brands and scrolls phone filters on mobile", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -371,9 +366,13 @@ test("home shows the requested brands and wraps new/used filters on mobile", asy
   );
   await tabs.getByRole("button", { name: "Pre-owned", exact: true }).click();
   await expect(page.locator(".lp-picks .product-card")).toHaveCount(3);
-  expect(await tabs.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
-    true,
+  expect(await tabs.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
+  const tabRows = await tabs.locator("button").evaluateAll((buttons) =>
+    [...new Set(buttons.map((button) => button.getBoundingClientRect().top))],
   );
+  expect(tabRows).toHaveLength(1);
+  await tabs.getByRole("button", { name: "Google", exact: true }).click();
+  await expect(tabs.getByRole("button", { name: "Google", exact: true })).toHaveAttribute("aria-pressed", "true");
 });
 test("catalog loading uses product-shaped placeholders and iPhone promotion uses the supplied photo", async ({ page }) => {
   await page.route("https://script.google.com/macros/s/**/exec*", async (route) => {

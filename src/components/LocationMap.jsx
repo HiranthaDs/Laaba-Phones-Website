@@ -54,7 +54,7 @@ export default function LocationMap({ onReady, onFailure }) {
         container: container.current,
         style,
         center: [store.longitude, store.latitude],
-        zoom: mobile ? 14.4 : 16.15,
+        zoom: mobile ? 16.4 : 16.15,
         pitch: 54,
         bearing: -24,
         pixelRatio: Math.min(window.devicePixelRatio || 1, mobile ? 1.5 : 2),
