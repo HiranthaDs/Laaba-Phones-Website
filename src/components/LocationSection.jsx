@@ -13,6 +13,7 @@ import "../styles/location-section.css";
 const LocationMap = lazy(() => import("./LocationMap"));
 export default function LocationSection() {
   const sectionRef = useRef(null);
+  const mobileMapDialog = useRef(null);
   const [nearby, setNearby] = useState(false);
   const [google, setGoogle] = useState(false);
   const [mapReady, setMapReady] = useState(false);
@@ -161,7 +162,37 @@ export default function LocationSection() {
           <span className="atlas-coordinates">
             7.094039° N &nbsp; 79.993680° E
           </span>
+          <button
+            className="atlas-mobile-map-open"
+            type="button"
+            aria-label="Open Laaba Phones store options"
+            onClick={() => mobileMapDialog.current?.showModal()}
+          />
         </div>
+        <dialog ref={mobileMapDialog} className="atlas-mobile-map-dialog" aria-labelledby="mobile-map-title">
+          <button
+            className="atlas-mobile-map-close"
+            type="button"
+            aria-label="Close store options"
+            onClick={() => mobileMapDialog.current?.close()}
+          >
+            ×
+          </button>
+          <span className="atlas-mobile-map-kicker">VISIT LAABA PHONES</span>
+          <h3 id="mobile-map-title">How can we help?</h3>
+          <p>{store.address}, Sri Lanka</p>
+          <div className="atlas-mobile-map-actions">
+            <a href={CONFIG.reviewsUrl} target="_blank" rel="noreferrer">
+              <MapPin size={18} /> Get directions <ArrowUpRight size={16} />
+            </a>
+            <a href={`tel:${CONFIG.phone}`}>
+              <Phone size={18} /> Call {CONFIG.phone} <ArrowUpRight size={16} />
+            </a>
+            <a href={`https://wa.me/${CONFIG.whatsapp}`} target="_blank" rel="noreferrer">
+              Ask on WhatsApp <ArrowUpRight size={16} />
+            </a>
+          </div>
+        </dialog>
       </div>
     </section>
   );

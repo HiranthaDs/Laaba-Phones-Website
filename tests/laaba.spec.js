@@ -67,6 +67,32 @@ test.beforeEach(async ({ page }) => {
     }),
   );
 });
+test("mobile hero stays wide and map opens store actions", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+
+  const videoStage = page.locator(".atlas-video-stage");
+  await expect(videoStage).toBeVisible();
+  const size = await videoStage.boundingBox();
+  expect(size.width / size.height).toBeGreaterThan(1.7);
+  await expect(videoStage.locator(".atlas-video-copy, .atlas-video-caption")).toHaveCount(0);
+
+  await expect(page.locator(".atlas-address")).toBeHidden();
+  await expect(page.locator(".atlas-coordinates")).toBeHidden();
+  await page.locator(".atlas-mobile-map-open").click();
+  const dialog = page.getByRole("dialog", { name: "How can we help?" });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole("link", { name: /Get directions/ })).toBeVisible();
+  await expect(dialog.getByRole("link", { name: /Call/ })).toHaveAttribute("href", /^tel:/);
+  await expect(dialog.getByRole("link", { name: /WhatsApp/ })).toBeVisible();
+  await page.getByRole("button", { name: "Close store options" }).click();
+  await expect(dialog).not.toBeVisible();
+
+  await page.goto("/brands");
+  const pixelLogo = page.locator(".brand-directory-logo .brand-logo--google img");
+  await expect(pixelLogo).toHaveAttribute("src", "/assets/brands/google-pixel.svg");
+  await expect.poll(() => pixelLogo.evaluate((image) => image.complete && image.naturalWidth > 0)).toBe(true);
+});
 test("pre-owned filters combine with brand, price and stock without relabeling new devices", async ({
   page,
 }) => {

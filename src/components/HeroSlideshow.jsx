@@ -140,27 +140,6 @@ export default function HeroSlideshow() {
                   />
                 </video>
               )}
-              <div className="atlas-video-shade" />
-              <div className="atlas-video-copy">
-                <span>LAABA PHONES / GAMPAHA</span>
-                <h1>
-                  Find the phone
-                  <br />
-                  <em>that feels like yours.</em>
-                </h1>
-                <p>Brand new or pre-owned. Your next great phone is waiting.</p>
-                <div>
-                  <Link to="/phones">
-                    Explore phones <ArrowUpRight size={17} />
-                  </Link>
-                  <Link to="/#visit-gampaha">
-                    Find our store <ArrowUpRight size={17} />
-                  </Link>
-                </div>
-              </div>
-              <span className="atlas-video-caption">
-                A BETTER WAY TO UPGRADE / GAMPAHA
-              </span>
             </div>
           </div>
           <div

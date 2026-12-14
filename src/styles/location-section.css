@@ -19,12 +19,88 @@
 .lp-accessories-after-map .lp-collection {
   min-height: 300px;
 }
+.atlas-mobile-map-open {
+  display: none;
+}
+.atlas-mobile-map-dialog {
+  width: min(420px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  border: 0;
+  border-radius: 12px;
+  padding: 28px;
+  color: #171717;
+  background: #fff;
+  box-shadow: 0 24px 80px #0004;
+}
+.atlas-mobile-map-dialog::backdrop {
+  background: #1010109c;
+}
+.atlas-mobile-map-close {
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  border: 0;
+  background: transparent;
+  color: #555;
+  font-size: 28px;
+  line-height: 1;
+  cursor: pointer;
+}
+.atlas-mobile-map-kicker {
+  color: #fa482f;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .12em;
+}
+.atlas-mobile-map-dialog h3 {
+  margin: 12px 0;
+  font-size: 27px;
+  font-weight: 550;
+}
+.atlas-mobile-map-dialog p {
+  color: #666;
+  font-size: 13px;
+  line-height: 1.6;
+  margin: 0 0 20px;
+}
+.atlas-mobile-map-actions {
+  display: grid;
+  gap: 8px;
+}
+.atlas-mobile-map-actions a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 11px 14px;
+  border: 1px solid #e6e6e6;
+  border-radius: 7px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.atlas-mobile-map-actions a svg:last-child {
+  margin-left: auto;
+}
 @media (max-width: 700px) {
   .atlas-location-section {
     padding: 50px 0 30px;
   }
   .atlas-location-section .atlas-heading h2 {
     font-size: 39px;
+  }
+  .atlas-location .atlas-address,
+  .atlas-location .atlas-coordinates {
+    display: none;
+  }
+  .atlas-mobile-map-open {
+    display: block;
+    position: absolute;
+    inset: 58px 0 0;
+    z-index: 3;
+    width: 100%;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
   }
   .lp-accessories-after-map {
     padding-bottom: 45px;
