@@ -30,7 +30,7 @@ export default function FloatingWhatsApp() {
       {open && <div className="laaba-chat-panel" id="laaba-chat-panel">
         <div className="laaba-chat-head">
           <span className="laaba-chat-icon"><WhatsAppIcon size={24} /></span>
-          <div><strong>Chat with Laaba</strong><small>Ask us before you choose</small></div>
+          <div><strong>Laaba Phones</strong><small>Ask us before you choose</small></div>
           <button type="button" aria-label="Close WhatsApp options" onClick={() => setOpen(false)}><X size={19} /></button>
         </div>
         <p>Need a hand with {topic}? Start with one of these messages.</p>

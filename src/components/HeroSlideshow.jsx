@@ -65,12 +65,6 @@ export default function HeroSlideshow() {
       aria-roledescription="carousel"
     >
       <div className="shell">
-        <div className="atlas-chapter">
-          <span>
-            <i /> LAABA PHONES / GAMPAHA
-          </span>
-          <span>GOOD PHONES. REAL PEOPLE.</span>
-        </div>
         <div className="atlas-slides" aria-live="polite">
           <div
             hidden={active !== 0}

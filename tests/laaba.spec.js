@@ -374,8 +374,9 @@ test("home shows the requested brands and scrolls phone filters on mobile", asyn
   await tabs.getByRole("button", { name: "Google", exact: true }).click();
   await expect(tabs.getByRole("button", { name: "Google", exact: true })).toHaveAttribute("aria-pressed", "true");
 });
-test("WhatsApp helper and one-time branded route transition work on phone and desktop", async ({ page }) => {
-  for (const [index, width] of [320, 390, 1440].entries()) {
+test("WhatsApp helper and branded route transition work on phone and desktop", async ({ page }) => {
+  test.setTimeout(60_000);
+  for (const width of [320, 390, 1440]) {
     await page.setViewportSize({ width, height: 844 });
     await page.goto("/");
     await expect(page.locator(".lp-guide")).toHaveCount(0);
@@ -388,8 +389,29 @@ test("WhatsApp helper and one-time branded route transition work on phone and de
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
     await page.getByRole("link", { name: /Explore all phones/ }).click();
     await expect(page).toHaveURL(/\/phones$/);
-    if (index === 0) {
-      await expect(page.locator(".laaba-route-splash .laaba-brand")).toBeVisible();
+    await expect(page.locator(".laaba-route-splash .laaba-brand")).toBeVisible();
+    await expect(page.locator(".laaba-route-splash")).toHaveCount(0);
+  }
+});
+test("top navigation and cart show the transition, while product opens show it three times", async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.goto("/");
+  await expect(page.locator('section[aria-label="Discover Laaba Phones"] .atlas-chapter')).toHaveCount(0);
+  await page.getByRole("link", { name: "Shop all", exact: true }).click();
+  await expect(page.locator(".laaba-route-splash")).toBeVisible();
+  await expect(page.locator(".laaba-route-splash")).toHaveCount(0);
+  await page.getByRole("link", { name: "Pre-owned phones", exact: true }).first().click();
+  await expect(page.locator(".laaba-route-splash")).toBeVisible();
+  await expect(page.locator(".laaba-route-splash")).toHaveCount(0);
+  await page.getByRole("link", { name: /Shopping bag/ }).click();
+  await expect(page.locator(".laaba-route-splash")).toBeVisible();
+  await expect(page.locator(".laaba-route-splash")).toHaveCount(0);
+  for (let attempt = 0; attempt < 4; attempt += 1) {
+    await page.goto("/shop");
+    await page.locator(".retail-product-card .product-card-media-link").first().click();
+    await expect(page).toHaveURL(/\/product\//);
+    if (attempt < 3) {
+      await expect(page.locator(".laaba-route-splash")).toBeVisible();
       await expect(page.locator(".laaba-route-splash")).toHaveCount(0);
     } else {
       await expect(page.locator(".laaba-route-splash")).toHaveCount(0);

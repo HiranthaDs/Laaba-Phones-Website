@@ -4,32 +4,43 @@ import { StoreBrand } from './StoreHeader';
 
 export default function PageTransition({ children }) {
   const { pathname, search, hash } = useLocation();
-  const previousPath = useRef(pathname);
+  const previousRoute = useRef(`${pathname}${search}`);
   const content = useRef(null);
   const [showBrand, setShowBrand] = useState(false);
+  const [splashDuration, setSplashDuration] = useState(700);
   const params = new URLSearchParams(search);
   // Collection links can change the page without changing the pathname.
   // Leave search, price inputs and pagination alone so editing stays steady.
   const transitionKey = JSON.stringify([pathname, params.get('category'), params.get('offers'), params.get('sort')]);
 
   useLayoutEffect(() => {
-    if (previousPath.current !== pathname) {
+    const route = `${pathname}${search}`;
+    const pathChanged = previousRoute.current.split('?')[0] !== pathname;
+    const preownedNavChanged = route === '/phones?condition=preowned' && previousRoute.current !== route;
+    if (pathChanged || preownedNavChanged) {
       const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      const showOnce = !reducedMotion && sessionStorage.getItem('laaba-route-splash-shown') !== 'yes';
-      if (showOnce) {
-        sessionStorage.setItem('laaba-route-splash-shown', 'yes');
+      const productPage = pathname.startsWith('/product/');
+      const productOpens = Number(sessionStorage.getItem('laaba-product-opens') || 0);
+      const shouldShow = !reducedMotion && (!productPage || productOpens < 3);
+      const duration = productPage ? 1050 : 700;
+      if (shouldShow) {
+        if (productPage) sessionStorage.setItem('laaba-product-opens', String(productOpens + 1));
+        setSplashDuration(duration);
         setShowBrand(true);
       }
-      window.scrollTo({ top: 0, behavior: 'instant' });
-      content.current?.focus({ preventScroll: true });
-      previousPath.current = pathname;
-      if (showOnce) {
-        const timer = window.setTimeout(() => setShowBrand(false), 1050);
+      if (pathChanged) {
+        window.scrollTo({ top: 0, behavior: 'instant' });
+        content.current?.focus({ preventScroll: true });
+      }
+      previousRoute.current = route;
+      if (shouldShow) {
+        const timer = window.setTimeout(() => setShowBrand(false), duration);
         return () => window.clearTimeout(timer);
       }
     }
+    previousRoute.current = route;
     return undefined;
-  }, [pathname]);
+  }, [pathname, search]);
 
   useLayoutEffect(() => {
     const element = content.current;
@@ -87,7 +98,7 @@ export default function PageTransition({ children }) {
   }, [pathname, hash]);
 
   return <>
-    {showBrand && <div className="laaba-route-splash" aria-hidden="true"><StoreBrand /><span>YOUR NEXT UPGRADE STARTS HERE</span></div>}
+    {showBrand && <div className="laaba-route-splash" style={{ '--splash-duration': `${splashDuration}ms` }} aria-hidden="true"><StoreBrand /><span>YOUR NEXT UPGRADE STARTS HERE</span></div>}
     <div id="main-content" className="page-transition" key={pathname} ref={content} tabIndex={-1}>{children}</div>
   </>;
 }

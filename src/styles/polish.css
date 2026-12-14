@@ -9,7 +9,7 @@
   color: #25271f;
   text-align: center;
   pointer-events: none;
-  animation: laaba-route-splash 1.05s cubic-bezier(.22, 1, .36, 1) both;
+  animation: laaba-route-splash var(--splash-duration, 700ms) cubic-bezier(.22, 1, .36, 1) both;
 }
 .laaba-route-splash .laaba-brand { justify-content: center; transform: scale(1.18); }
 .laaba-route-splash > span:last-child { margin-top: 10px; font-size: 11px; font-weight: 750; letter-spacing: .15em; }
