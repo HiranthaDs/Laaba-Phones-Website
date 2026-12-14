@@ -62,6 +62,100 @@
 .retail-product-card.is-sold-out .product-media img { opacity: .74; }
 .product-grid .product-skeleton { height:420px; border-radius:14px; }
 
+/* Keep loading cards the same size and structure as the products they replace. */
+.product-grid .product-skeleton,
+.lp-product-grid .product-skeleton {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  height: auto;
+  min-height: 420px;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid #e3e4da;
+  border-radius: 10px;
+  background: #fff;
+}
+.product-skeleton > .product-skeleton__media {
+  display: grid;
+  place-items: center;
+  flex: none;
+  height: 200px;
+  margin: 0;
+  background: #f0f1ea;
+  animation: none;
+}
+.product-skeleton__device {
+  position: relative;
+  width: 72px;
+  height: 126px;
+  border: 6px solid #dedfd8;
+  border-radius: 14px;
+  background: #e8eae3;
+  box-shadow: 0 9px 17px #23271f0b;
+}
+.product-skeleton__device::before {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 50%;
+  width: 20px;
+  height: 3px;
+  border-radius: 3px;
+  background: #d1d3cb;
+  transform: translateX(-50%);
+}
+.product-skeleton > .product-skeleton__details {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 11px;
+  height: auto;
+  margin: 0;
+  padding: 16px 14px 14px;
+  background: transparent;
+  animation: none;
+}
+.product-skeleton__line,
+.product-skeleton__actions span {
+  display: block;
+  flex: none;
+  height: 10px;
+  border-radius: 3px;
+  background: #e8eae4;
+  animation: skeleton-breathe 1.8s ease-in-out infinite;
+}
+.product-skeleton__line--brand { width: 30%; height: 8px; }
+.product-skeleton__line--title { width: 85%; height: 12px; }
+.product-skeleton__line--title-short { width: 63%; height: 12px; margin-top: -5px; }
+.product-skeleton__line--price { width: 48%; height: 17px; margin-top: 2px; }
+.product-skeleton__line--payment { width: 72%; height: 9px; }
+.product-skeleton__line--stock { width: 37%; height: 8px; }
+.product-skeleton__actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+  width: 100%;
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px solid #e9eae5;
+}
+.product-skeleton__actions span { height: 38px; border-radius: 7px; }
+@keyframes skeleton-breathe { 50% { opacity: .62; } }
+@media (max-width: 640px) {
+  .product-grid .product-skeleton,
+  .lp-product-grid .product-skeleton { min-height: 350px; padding: 0; }
+  .product-skeleton > .product-skeleton__media { height: 155px; }
+  .product-skeleton__device { width: 56px; height: 98px; border-width: 5px; border-radius: 11px; }
+  .product-skeleton > .product-skeleton__details { padding: 12px 10px; gap: 9px; }
+  .product-skeleton__actions span { height: 34px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .product-skeleton__line,
+  .product-skeleton__actions span { animation: none; }
+}
+
 /* Collection browsing. Styles are scoped so catalogue controls remain independent of the admin. */
 .retail-catalog { background: linear-gradient(180deg, #f3f5e9 0, #fff 300px); }
 .retail-catalog .catalog-hero { padding-bottom: 30px; }

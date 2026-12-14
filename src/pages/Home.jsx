@@ -14,6 +14,7 @@ import HeroSlideshow from "../components/HeroSlideshow";
 import LocationSection from "../components/LocationSection";
 import BrandLogo from "../components/BrandLogo";
 import ProductCard from "../components/ProductCard";
+import { ProductSkeletons } from "../components/ProductGrid";
 import SmartImage from "../components/SmartImage";
 import CatalogNotice from "../components/CatalogNotice";
 import GoogleReviews from "../components/GoogleReviews";
@@ -122,12 +123,16 @@ export default function Home() {
             </button>
           ))}
         </div>
-        <div className="lp-product-grid">
-          {selection.map((p) => (
-            <ProductCard product={p} key={p.Product_ID} />
-          ))}
-        </div>
-        {!selection.length && (
+        {loading && !products.length ? (
+          <ProductSkeletons count={4} className="lp-product-grid" />
+        ) : (
+          <div className="lp-product-grid">
+            {selection.map((p) => (
+              <ProductCard product={p} key={p.Product_ID} />
+            ))}
+          </div>
+        )}
+        {!selection.length && !loading && (
           <div className="lp-empty">
             <h3>
               {loading
@@ -159,10 +164,22 @@ export default function Home() {
           <span className="lp-text-link">
             Find your iPhone <ArrowUpRight size={18} />
           </span>
-          <img
-            src="/assets/seo/iphone-model-comparison-800.webp"
-            alt="Compare iPhone designs"
-            loading="lazy"
+        </Link>
+        <Link to="/accessories" className="lp-collection accessories">
+          <span className="lp-kicker">THE LITTLE EXTRAS</span>
+          <h2>
+            Make it
+            <br />
+            all yours.
+          </h2>
+          <span className="lp-text-link">
+            Explore accessories <ArrowUpRight size={18} />
+          </span>
+          <SmartImage
+            src={accessory?.Image_URL1}
+            alternatives={accessory?.images}
+            imageWidth={500}
+            alt={accessory?.Product_Name || "Explore accessories"}
           />
         </Link>
       </section>
@@ -224,28 +241,6 @@ export default function Home() {
         </div>
       </section>
       <LocationSection />
-      <section
-        className="lp-collections lp-accessories-after-map shell"
-        aria-label="Accessories for your phone"
-      >
-        <Link to="/accessories" className="lp-collection accessories">
-          <span className="lp-kicker">THE LITTLE EXTRAS</span>
-          <h2>
-            Make it
-            <br />
-            all yours.
-          </h2>
-          <span className="lp-text-link">
-            Explore accessories <ArrowUpRight size={18} />
-          </span>
-          <SmartImage
-            src={accessory?.Image_URL1}
-            alternatives={accessory?.images}
-            imageWidth={500}
-            alt={accessory?.Product_Name || "Explore accessories"}
-          />
-        </Link>
-      </section>
       <GoogleReviews />
       <section className="lp-visit shell">
         <div>

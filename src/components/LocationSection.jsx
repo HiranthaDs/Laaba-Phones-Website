@@ -15,7 +15,6 @@ export default function LocationSection() {
   const sectionRef = useRef(null);
   const mobileMapDialog = useRef(null);
   const [nearby, setNearby] = useState(false);
-  const [google, setGoogle] = useState(false);
   const [mapReady, setMapReady] = useState(false);
   const [mapFailed, setMapFailed] = useState(false);
   const [mapAttempt, setMapAttempt] = useState(0);
@@ -68,75 +67,37 @@ export default function LocationSection() {
             </a>
           </div>
         </div>
-        <div className={`atlas-location ${google ? "is-google" : ""}`}>
+        <div className="atlas-location">
           <div className="atlas-map-top">
             <span>
               <i /> GAMPAHA, SRI LANKA
             </span>
-            <div role="group" aria-label="Map view">
+          </div>
+          <Suspense fallback={null}>
+            <LocationMap key={mapAttempt} onReady={onReady} onFailure={onFailure} />
+          </Suspense>
+          <div className="atlas-map-fade" aria-hidden="true" />
+          {!mapReady && !mapFailed && (
+            <div className="atlas-map-status" role="status">
+              <span /> Loading 3D map
+            </div>
+          )}
+          {mapFailed && (
+            <div className="atlas-map-retry" role="status">
+              <span>The 3D map is taking longer to connect.</span>
               <button
-                aria-pressed={!google}
                 onClick={() => {
-                  setGoogle(false);
                   setMapFailed(false);
-                  if (google || mapFailed) {
-                    setMapReady(false);
-                    setMapAttempt((value) => value + 1);
-                  }
+                  setMapReady(false);
+                  setMapAttempt((value) => value + 1);
                 }}
               >
-                3D view
+                Retry 3D map
               </button>
-              <button aria-pressed={google} onClick={() => setGoogle(true)}>
-                Google Maps <ArrowUpRight size={12} />
-              </button>
+              <a href={CONFIG.reviewsUrl} target="_blank" rel="noreferrer">
+                Open Google Maps
+              </a>
             </div>
-          </div>
-          {!google && (
-            <>
-              <Suspense fallback={null}>
-                <LocationMap
-                  key={mapAttempt}
-                  onReady={onReady}
-                  onFailure={onFailure}
-                />
-              </Suspense>
-              <div className="atlas-map-fade" aria-hidden="true" />
-              {!mapReady && !mapFailed && (
-                <div className="atlas-map-status" role="status">
-                  <span /> Loading live 3D map?
-                </div>
-              )}
-              {mapFailed && (
-                <div className="atlas-map-retry" role="status">
-                  <span>The 3D map is taking longer to connect.</span>
-                  <button
-                    onClick={() => {
-                      setMapFailed(false);
-                      setMapReady(false);
-                      setMapAttempt((value) => value + 1);
-                    }}
-                  >
-                    Retry 3D map
-                  </button>
-                  <button onClick={() => setGoogle(true)}>
-                    Open Google Maps
-                  </button>
-                </div>
-              )}
-            </>
-          )}
-          {google && (
-            <iframe
-              src={store.embed}
-              width="800"
-              height="600"
-              title="Exact Laaba Phones location on Google Maps"
-              style={{ border: 0 }}
-              allowFullScreen
-              loading="lazy"
-              referrerPolicy="strict-origin-when-cross-origin"
-            />
           )}
           <div className="atlas-address">
             <span className="atlas-address-icon">

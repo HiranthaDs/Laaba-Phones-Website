@@ -12,13 +12,6 @@
 .atlas-location-section .atlas-heading h2 span {
   color: #777;
 }
-.lp-accessories-after-map {
-  grid-template-columns: minmax(0, 1fr);
-  padding-bottom: 72px;
-}
-.lp-accessories-after-map .lp-collection {
-  min-height: 300px;
-}
 .atlas-mobile-map-open {
   display: none;
 }
@@ -101,8 +94,5 @@
     border: 0;
     background: transparent;
     cursor: pointer;
-  }
-  .lp-accessories-after-map {
-    padding-bottom: 45px;
   }
 }

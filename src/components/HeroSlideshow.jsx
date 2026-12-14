@@ -232,6 +232,15 @@ export default function HeroSlideshow() {
                 </Link>
               </div>
               <div className="atlas-device-grid">
+                {loading && !selected.length && Array.from({ length: 3 }, (_, index) => (
+                  <div className="atlas-device atlas-device-skeleton" aria-hidden="true" key={index}>
+                    <span className="atlas-device-skeleton__line short" />
+                    <div className="atlas-device-art"><span className="atlas-device-skeleton__phone" /></div>
+                    <span className="atlas-device-skeleton__line medium" />
+                    <span className="atlas-device-skeleton__line" />
+                    <span className="atlas-device-skeleton__line short" />
+                  </div>
+                ))}
                 {selected.map((product, index) => (
                   <Link
                     key={product.Product_ID}
@@ -277,19 +286,11 @@ export default function HeroSlideshow() {
                   </Link>
                 </div>
               )}
-              {!selected.length && (
+              {!selected.length && !loading && (
                 <div className="atlas-inventory-empty">
                   <MapPin size={25} />
-                  <h2>
-                    {loading
-                      ? "Your next upgrade is on its way…"
-                      : "Let’s find your next phone."}
-                  </h2>
-                  <p>
-                    {loading
-                      ? "Loading the current collection."
-                      : "Ask our team about the latest availability."}
-                  </p>
+                  <h2>Let’s find your next phone.</h2>
+                  <p>Ask our team about the latest availability.</p>
                   <Link className="atlas-button" to="/phones">
                     Explore phones <ArrowUpRight size={18} />
                   </Link>

@@ -79,6 +79,7 @@ test("mobile hero stays wide and map opens store actions", async ({ page }) => {
 
   await expect(page.locator(".atlas-address")).toBeHidden();
   await expect(page.locator(".atlas-coordinates")).toBeHidden();
+  await expect(page.locator(".atlas-map-top button, .atlas-orbit-control")).toHaveCount(0);
   await page.locator(".atlas-mobile-map-open").click();
   const dialog = page.getByRole("dialog", { name: "How can we help?" });
   await expect(dialog).toBeVisible();
@@ -228,7 +229,7 @@ test("main routes show Laaba branding and render without browser errors", async 
   expect(errors).toEqual([]);
 });
 
-test("video hero has three accessible slides, relocated Google map and real inventory links", async ({
+test("video hero has three accessible manual slides, map directions and real inventory links", async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -239,10 +240,8 @@ test("video hero has three accessible slides, relocated Google map and real inve
   await expect(
     page.getByRole("group", { name: "1 of 3: Discover Laaba Phones" }),
   ).toBeVisible();
-  const frame = page.locator(".atlas-location-section .atlas-location iframe");
   await page.locator("#visit-gampaha").scrollIntoViewIfNeeded();
-  await page.getByRole("button", { name: "Google Maps", exact: true }).click();
-  await expect(frame).toHaveAttribute("src", /!3d7\.0940394.*Laaba%20Phones/);
+  await expect(page.locator("#visit-gampaha").getByRole("link", { name: "Get directions" })).toHaveAttribute("href", /google\.com\/maps/);
   await page.getByRole("button", { name: "Next slide", exact: true }).click();
   await expect(
     page.getByRole("group", { name: "2 of 3: The Laaba community" }),
@@ -256,9 +255,7 @@ test("video hero has three accessible slides, relocated Google map and real inve
     "href",
     "/product/used-apple",
   );
-  await expect(
-    page.getByRole("button", { name: "Play slideshow", exact: true }),
-  ).toBeVisible();
+  await expect(page.getByRole("button", { name: "Play slideshow", exact: true })).toHaveCount(0);
   for (const width of [320, 390, 768, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     for (const name of [
@@ -276,7 +273,7 @@ test("video hero has three accessible slides, relocated Google map and real inve
   }
 });
 
-test("live 3D starts automatically and keeps 3D selected on slow connections", async ({
+test("live 3D starts automatically and offers retry or directions on slow connections", async ({
   page,
 }) => {
   const requests = [];
@@ -297,13 +294,7 @@ test("live 3D starts automatically and keeps 3D selected on slow connections", a
     page.getByRole("button", { name: "Retry 3D map", exact: true }),
   ).toBeVisible();
   await expect(page.locator(".atlas-location iframe")).toHaveCount(0);
-  await page
-    .getByRole("button", { name: "Open Google Maps", exact: true })
-    .click();
-  await expect(page.locator(".atlas-location iframe")).toHaveAttribute(
-    "src",
-    /!3d7\.0940394.*Laaba%20Phones/,
-  );
+  await expect(page.getByRole("link", { name: "Open Google Maps", exact: true })).toHaveAttribute("href", /google\.com\/maps/);
 });
 
 test("reviews autoplay, pause on interaction, loop, and respect reduced motion", async ({
@@ -364,6 +355,12 @@ test("home shows the requested brands and wraps new/used filters on mobile", asy
     ).toBeVisible();
   await expect(page.locator(".lp-brand-strip .brand-logo--apple .brand-logo__symbol")).toBeVisible();
   await expect(page.locator(".atlas-orbit-control")).toHaveCount(0);
+  await page.setViewportSize({ width: 320, height: 700 });
+  const brandLinks = await page.locator(".lp-brand-strip > a").evaluateAll((links) =>
+    links.map((link) => ({ x: link.getBoundingClientRect().x, y: link.getBoundingClientRect().y })),
+  );
+  expect(new Set(brandLinks.map((link) => link.y)).size).toBe(1);
+  await expect(page.locator(".lp-brand-strip .brand-logo--apple .brand-logo__symbol")).toBeVisible();
   const tabs = page.getByRole("group", { name: "Phone collections" });
   await tabs.getByRole("button", { name: "Brand new", exact: true }).click();
   await expect(page.locator(".lp-picks .product-card h3")).toHaveText(
@@ -377,6 +374,28 @@ test("home shows the requested brands and wraps new/used filters on mobile", asy
   expect(await tabs.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
     true,
   );
+});
+test("catalog loading uses product-shaped placeholders and iPhone promotion uses the supplied photo", async ({ page }) => {
+  await page.route("https://script.google.com/macros/s/**/exec*", async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1200));
+    await route.fulfill({ json: { ok: true, products, sheet: "Products" } });
+  });
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+  await expect(page.locator(".lp-product-grid .product-skeleton")).toHaveCount(4);
+  await expect(page.locator(".lp-product-grid .product-skeleton__actions")).toHaveCount(4);
+  await expect(page.locator(".lp-collection.apple")).toHaveCSS("background-image", /images\.jpg/);
+  await expect(page.locator(".lp-collection.apple img")).toHaveCount(0);
+  const desktopCards = await page.locator(".lp-collections > a").evaluateAll((cards) =>
+    cards.map((card) => card.getBoundingClientRect().y),
+  );
+  expect(desktopCards).toHaveLength(2);
+  expect(desktopCards[0]).toBe(desktopCards[1]);
+  await page.setViewportSize({ width: 390, height: 844 });
+  const mobileCards = await page.locator(".lp-collections > a").evaluateAll((cards) =>
+    cards.map((card) => card.getBoundingClientRect().y),
+  );
+  expect(mobileCards[1]).toBeGreaterThan(mobileCards[0]);
+  await expect(page.locator(".lp-product-grid .product-card")).toHaveCount(4);
 });
 
 test("published Google Sheet JSON preserves new and used conditions and prices", async ({
@@ -437,12 +456,12 @@ test("hero requests exactly one randomly selected video and search suggestions u
   ).toHaveValue("Galaxy");
 });
 
-test("location and accessories follow trust section and excluded review is absent", async ({
+test("collections precede trust and location sections and excluded review is absent", async ({
   page,
 }) => {
   await page.goto("/");
   const positions = await page
-    .locator(".lp-why, #visit-gampaha, .lp-accessories-after-map")
+    .locator(".lp-collections, .lp-why, #visit-gampaha")
     .evaluateAll((nodes) =>
       nodes.map((node) => node.getBoundingClientRect().top + scrollY),
     );

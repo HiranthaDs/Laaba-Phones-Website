@@ -47,6 +47,19 @@ export function ProductGrid({ products, resetKey = '', page: controlledPage, onP
   );
 }
 
-export function ProductSkeletons({ count = 8 }) {
-  return <div className="product-grid" aria-busy="true" aria-label="Loading products">{Array.from({ length: count }, (_, index) => <div className="product-skeleton" key={index}><div /><span /><span /><span /></div>)}</div>;
+export function ProductSkeletons({ count = 8, className = "product-grid" }) {
+  return <div className={className} role="status" aria-busy="true" aria-label="Loading products">
+    {Array.from({ length: count }, (_, index) => <div className="product-skeleton" aria-hidden="true" key={index}>
+      <div className="product-skeleton__media"><span className="product-skeleton__device" /></div>
+      <div className="product-skeleton__details">
+        <span className="product-skeleton__line product-skeleton__line--brand" />
+        <span className="product-skeleton__line product-skeleton__line--title" />
+        <span className="product-skeleton__line product-skeleton__line--title-short" />
+        <span className="product-skeleton__line product-skeleton__line--price" />
+        <span className="product-skeleton__line product-skeleton__line--payment" />
+        <span className="product-skeleton__line product-skeleton__line--stock" />
+        <div className="product-skeleton__actions"><span /><span /></div>
+      </div>
+    </div>)}
+  </div>;
 }
