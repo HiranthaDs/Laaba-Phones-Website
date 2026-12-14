@@ -7,7 +7,7 @@ export default function PageTransition({ children }) {
   const previousRoute = useRef(`${pathname}${search}`);
   const content = useRef(null);
   const [showBrand, setShowBrand] = useState(false);
-  const [splashDuration, setSplashDuration] = useState(700);
+  const [splashDuration, setSplashDuration] = useState(1600);
   const [splashId, setSplashId] = useState(0);
   const params = new URLSearchParams(search);
   // Collection links can change the page without changing the pathname.
@@ -23,7 +23,7 @@ export default function PageTransition({ children }) {
       const productPage = pathname.startsWith('/product/');
       const productOpens = Number(sessionStorage.getItem('laaba-product-opens') || 0);
       const shouldShow = !reducedMotion && (!productPage || productOpens < 3);
-      const duration = productPage ? 1050 : 700;
+      const duration = productPage ? 1800 : 1600;
       if (shouldShow) {
         if (productPage) sessionStorage.setItem('laaba-product-opens', String(productOpens + 1));
         setSplashDuration(duration);

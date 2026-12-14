@@ -11,7 +11,7 @@
   text-align: center;
   pointer-events: none;
   will-change: clip-path;
-  animation: laaba-route-splash var(--splash-duration, 700ms) cubic-bezier(.65, 0, .24, 1) both;
+  animation: laaba-route-splash var(--splash-duration, 1600ms) cubic-bezier(.65, 0, .24, 1) both;
 }
 .laaba-route-splash::before,
 .laaba-route-splash::after {
@@ -23,19 +23,19 @@
   background: #fff8;
   filter: blur(22px);
   pointer-events: none;
-  animation: laaba-route-liquid var(--splash-duration, 700ms) ease-in-out both;
+  animation: laaba-route-liquid var(--splash-duration, 1600ms) ease-in-out both;
 }
 .laaba-route-splash::before { top: -36vmax; left: -18vmax; }
 .laaba-route-splash::after { right: -24vmax; bottom: -38vmax; background: #b6cc42aa; animation-direction: reverse; }
-.laaba-route-splash .laaba-brand { position: relative; z-index: 1; justify-content: center; animation: laaba-route-mark var(--splash-duration, 700ms) ease-out both; }
-.laaba-route-splash > span:last-child { position: relative; z-index: 1; margin-top: 10px; font-size: 11px; font-weight: 750; letter-spacing: .15em; animation: laaba-route-mark var(--splash-duration, 700ms) ease-out both; }
+.laaba-route-splash .laaba-brand { position: relative; z-index: 1; justify-content: center; animation: laaba-route-mark var(--splash-duration, 1600ms) ease-out both; }
+.laaba-route-splash > span:last-child { position: relative; z-index: 1; margin-top: 10px; font-size: 11px; font-weight: 750; letter-spacing: .15em; animation: laaba-route-mark var(--splash-duration, 1600ms) ease-out both; }
 @keyframes laaba-route-splash {
   0% { clip-path: circle(0 at 50% 110%); }
-  34%, 72% { clip-path: circle(150vmax at 50% 50%); }
+  22%, 84% { clip-path: circle(150vmax at 50% 50%); }
   100% { clip-path: circle(0 at 50% -10%); }
 }
 @keyframes laaba-route-liquid { from { transform: translate3d(-10%, 12%, 0) rotate(-25deg); } to { transform: translate3d(15%, -12%, 0) rotate(35deg); } }
-@keyframes laaba-route-mark { 0%, 18% { opacity: 0; transform: translateY(24px) scale(.88); } 40%, 70% { opacity: 1; transform: translateY(0) scale(1); } 100% { opacity: 0; transform: translateY(-18px) scale(1.05); } }
+@keyframes laaba-route-mark { 0%, 14% { opacity: 0; transform: translateY(24px) scale(.88); } 26%, 80% { opacity: 1; transform: translateY(0) scale(1); } 100% { opacity: 0; transform: translateY(-18px) scale(1.05); } }
 @supports not (clip-path: circle(10% at 50% 50%)) {
   .laaba-route-splash { animation-name: laaba-route-fade; }
   @keyframes laaba-route-fade { 0%, 100% { opacity: 0; } 30%, 70% { opacity: 1; } }

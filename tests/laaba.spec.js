@@ -399,6 +399,8 @@ test("top navigation and cart show the transition, while product opens show it t
   await expect(page.locator('section[aria-label="Discover Laaba Phones"] .atlas-chapter')).toHaveCount(0);
   await page.getByRole("link", { name: "Shop all", exact: true }).click();
   await expect(page.locator(".laaba-route-splash")).toBeVisible();
+  await page.waitForTimeout(750);
+  expect(await page.locator(".laaba-route-splash .laaba-brand").evaluate((element) => Number(getComputedStyle(element).opacity))).toBeGreaterThan(0.95);
   await expect(page.locator(".laaba-route-splash")).toHaveCount(0);
   await page.getByRole("link", { name: "Pre-owned phones", exact: true }).first().click();
   await expect(page.locator(".laaba-route-splash")).toBeVisible();
