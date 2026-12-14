@@ -2,10 +2,12 @@ import { Link, Outlet } from "react-router-dom";
 import { ArrowUpRight, MapPin, Phone } from "lucide-react";
 import StoreHeader, { StoreBrand } from "./StoreHeader";
 import PageTransition from "./PageTransition";
+import ChristmasSeason from "./ChristmasSeason";
 import { CONFIG } from "../config";
 export default function Layout() {
   return (
     <div className="app-shell laaba-app">
+      <ChristmasSeason />
       <a className="skip-link" href="#main-content">
         Skip to content
       </a>

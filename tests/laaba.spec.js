@@ -93,6 +93,27 @@ test("mobile hero stays wide and map opens store actions", async ({ page }) => {
   await expect(pixelLogo).toHaveAttribute("src", "/assets/brands/google-pixel.svg");
   await expect.poll(() => pixelLogo.evaluate((image) => image.complete && image.naturalWidth > 0)).toBe(true);
 });
+test("hero slides change only through manual controls", async ({ page }) => {
+  await page.clock.install();
+  await page.goto("/");
+  await expect(page.getByRole("button", { name: "Show slide 1: Discover Laaba Phones" })).toHaveAttribute("aria-pressed", "true");
+  await page.clock.fastForward(35_000);
+  await expect(page.getByRole("button", { name: "Show slide 1: Discover Laaba Phones" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: /Play slideshow|Pause slideshow/ })).toHaveCount(0);
+  await page.getByRole("button", { name: "Next slide" }).click();
+  await expect(page.getByRole("button", { name: "Show slide 2: The Laaba community" })).toHaveAttribute("aria-pressed", "true");
+});
+test("snow appears only during December in Sri Lanka", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2026-11-30T18:29:00Z"));
+  await page.goto("/");
+  await expect(page.locator(".christmas-snow")).toHaveCount(0);
+  await page.clock.setFixedTime(new Date("2026-11-30T18:31:00Z"));
+  await page.reload();
+  await expect(page.locator(".christmas-snow")).toBeVisible();
+  await page.clock.setFixedTime(new Date("2026-12-31T18:31:00Z"));
+  await page.reload();
+  await expect(page.locator(".christmas-snow")).toHaveCount(0);
+});
 test("pre-owned filters combine with brand, price and stock without relabeling new devices", async ({
   page,
 }) => {

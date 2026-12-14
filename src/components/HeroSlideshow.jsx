@@ -1,11 +1,9 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   ArrowUpRight,
   ArrowLeft,
   ArrowRight,
-  Pause,
-  Play,
   MapPin,
   ShieldCheck,
   ScanLine,
@@ -27,14 +25,8 @@ const slides = [
 export default function HeroSlideshow() {
   const { products, loading } = useCatalog();
   const [active, setActive] = useState(0);
-  const [playing, setPlaying] = useState(
-    () => !window.matchMedia("(prefers-reduced-motion: reduce)").matches,
-  );
-  const [hovered, setHovered] = useState(false);
-  const [visible, setVisible] = useState(true);
   const [videoIndex] = useState(() => Math.floor(Math.random() * 3));
   const [canLoadVideo, setCanLoadVideo] = useState(false);
-  const root = useRef(null);
   const available = products.filter(
     (p) =>
       p.category === "Mobile" &&
@@ -62,51 +54,15 @@ export default function HeroSlideshow() {
     window.addEventListener("load", load, { once: true });
     return () => window.removeEventListener("load", load);
   }, []);
-  useEffect(() => {
-    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const motion = () => {
-      if (media.matches) setPlaying(false);
-    };
-    const hidden = () => {
-      if (document.hidden) setPlaying(false);
-    };
-    const observer = new IntersectionObserver(
-      ([entry]) => setVisible(entry.isIntersecting),
-      { threshold: 0.25 },
-    );
-    observer.observe(root.current);
-    media.addEventListener("change", motion);
-    document.addEventListener("visibilitychange", hidden);
-    return () => {
-      observer.disconnect();
-      media.removeEventListener("change", motion);
-      document.removeEventListener("visibilitychange", hidden);
-    };
-  }, []);
-  useEffect(() => {
-    if (!playing || hovered || !visible) return;
-    const timer = setTimeout(
-      () => setActive((value) => (value + 1) % slides.length),
-      active === 0 ? 30000 : 12000,
-    );
-    return () => clearTimeout(timer);
-  }, [active, playing, hovered, visible]);
   const go = (index) => {
     setActive((index + slides.length) % slides.length);
-    setPlaying(false);
   };
 
   return (
     <section
-      ref={root}
       className="atlas-hero"
       aria-label="Discover Laaba Phones"
       aria-roledescription="carousel"
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
-      onFocusCapture={(event) => {
-        if (!event.target.closest("[data-playback]")) setPlaying(false);
-      }}
     >
       <div className="shell">
         <div className="atlas-chapter">
@@ -115,7 +71,7 @@ export default function HeroSlideshow() {
           </span>
           <span>GOOD PHONES. REAL PEOPLE.</span>
         </div>
-        <div className="atlas-slides" aria-live={playing ? "off" : "polite"}>
+        <div className="atlas-slides" aria-live="polite">
           <div
             hidden={active !== 0}
             className="atlas-slide"
@@ -367,13 +323,6 @@ export default function HeroSlideshow() {
               0{active + 1}
               <small> / 03</small>
             </span>
-            <button
-              data-playback
-              aria-label={playing ? "Pause slideshow" : "Play slideshow"}
-              onClick={() => setPlaying(!playing)}
-            >
-              {playing ? <Pause size={16} /> : <Play size={16} />}
-            </button>
             <button aria-label="Previous slide" onClick={() => go(active - 1)}>
               <ArrowLeft size={18} />
             </button>
