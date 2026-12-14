@@ -5,18 +5,40 @@
   display: grid;
   place-content: center;
   gap: 15px;
-  background: #e4f367;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 35%, #f4ff9a 0, #e4f367 52%, #c8dc4d 100%);
   color: #25271f;
   text-align: center;
   pointer-events: none;
-  animation: laaba-route-splash var(--splash-duration, 700ms) cubic-bezier(.22, 1, .36, 1) both;
+  will-change: clip-path;
+  animation: laaba-route-splash var(--splash-duration, 700ms) cubic-bezier(.65, 0, .24, 1) both;
 }
-.laaba-route-splash .laaba-brand { justify-content: center; transform: scale(1.18); }
-.laaba-route-splash > span:last-child { margin-top: 10px; font-size: 11px; font-weight: 750; letter-spacing: .15em; }
+.laaba-route-splash::before,
+.laaba-route-splash::after {
+  content: '';
+  position: absolute;
+  width: min(58vmax, 680px);
+  aspect-ratio: 1;
+  border-radius: 45% 55% 62% 38% / 55% 42% 58% 45%;
+  background: #fff8;
+  filter: blur(22px);
+  pointer-events: none;
+  animation: laaba-route-liquid var(--splash-duration, 700ms) ease-in-out both;
+}
+.laaba-route-splash::before { top: -36vmax; left: -18vmax; }
+.laaba-route-splash::after { right: -24vmax; bottom: -38vmax; background: #b6cc42aa; animation-direction: reverse; }
+.laaba-route-splash .laaba-brand { position: relative; z-index: 1; justify-content: center; animation: laaba-route-mark var(--splash-duration, 700ms) ease-out both; }
+.laaba-route-splash > span:last-child { position: relative; z-index: 1; margin-top: 10px; font-size: 11px; font-weight: 750; letter-spacing: .15em; animation: laaba-route-mark var(--splash-duration, 700ms) ease-out both; }
 @keyframes laaba-route-splash {
-  0% { opacity: 0; clip-path: inset(0 0 100%); }
-  22%, 78% { opacity: 1; clip-path: inset(0); }
-  100% { opacity: 0; clip-path: inset(100% 0 0); }
+  0% { clip-path: circle(0 at 50% 110%); }
+  34%, 72% { clip-path: circle(150vmax at 50% 50%); }
+  100% { clip-path: circle(0 at 50% -10%); }
+}
+@keyframes laaba-route-liquid { from { transform: translate3d(-10%, 12%, 0) rotate(-25deg); } to { transform: translate3d(15%, -12%, 0) rotate(35deg); } }
+@keyframes laaba-route-mark { 0%, 18% { opacity: 0; transform: translateY(24px) scale(.88); } 40%, 70% { opacity: 1; transform: translateY(0) scale(1); } 100% { opacity: 0; transform: translateY(-18px) scale(1.05); } }
+@supports not (clip-path: circle(10% at 50% 50%)) {
+  .laaba-route-splash { animation-name: laaba-route-fade; }
+  @keyframes laaba-route-fade { 0%, 100% { opacity: 0; } 30%, 70% { opacity: 1; } }
 }
 .laaba-chat { position: fixed; right: max(18px, env(safe-area-inset-right)); bottom: max(18px, env(safe-area-inset-bottom)); z-index: 120; }
 .laaba-chat-trigger { display: flex; align-items: center; gap: 9px; min-height: 58px; padding: 6px 15px 6px 6px; border: 1px solid #137b43; border-radius: 999px; background: #147e49; color: #fff; box-shadow: 0 12px 32px #06432245; cursor: pointer; }
@@ -68,5 +90,5 @@
   .laaba-chat-trigger { padding-right: 10px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .laaba-route-splash, .laaba-chat-panel { animation: none; }
+  .laaba-route-splash, .laaba-route-splash::before, .laaba-route-splash::after, .laaba-route-splash .laaba-brand, .laaba-route-splash > span:last-child, .laaba-chat-panel { animation: none; }
 }

@@ -418,6 +418,25 @@ test("top navigation and cart show the transition, while product opens show it t
     }
   }
 });
+test("main shopping pages fit phone, tablet and desktop screens", async ({ page }) => {
+  test.setTimeout(90_000);
+  for (const width of [320, 390, 768, 1440]) {
+    await page.setViewportSize({ width, height: 844 });
+    for (const path of ["/", "/shop", "/product/used-apple", "/cart", "/about"]) {
+      await page.goto(path, { waitUntil: "domcontentloaded" });
+      await expect(page.locator("#main-content main")).toBeVisible();
+      await expect(page.getByRole("button", { name: "Open WhatsApp options" })).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), `${width}px ${path} overflow`).toBeLessThanOrEqual(1);
+    }
+  }
+});
+test("reduced motion navigation skips the branded splash", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await page.getByRole("link", { name: /Explore all phones/ }).click();
+  await expect(page).toHaveURL(/\/phones$/);
+  await expect(page.locator(".laaba-route-splash")).toHaveCount(0);
+});
 test("catalog loading uses product-shaped placeholders and iPhone promotion uses the supplied photo", async ({ page }) => {
   let releaseCatalog;
   const catalogGate = new Promise((resolve) => { releaseCatalog = resolve; });

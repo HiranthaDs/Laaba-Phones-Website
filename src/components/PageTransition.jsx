@@ -8,6 +8,7 @@ export default function PageTransition({ children }) {
   const content = useRef(null);
   const [showBrand, setShowBrand] = useState(false);
   const [splashDuration, setSplashDuration] = useState(700);
+  const [splashId, setSplashId] = useState(0);
   const params = new URLSearchParams(search);
   // Collection links can change the page without changing the pathname.
   // Leave search, price inputs and pagination alone so editing stays steady.
@@ -26,6 +27,7 @@ export default function PageTransition({ children }) {
       if (shouldShow) {
         if (productPage) sessionStorage.setItem('laaba-product-opens', String(productOpens + 1));
         setSplashDuration(duration);
+        setSplashId((value) => value + 1);
         setShowBrand(true);
       }
       if (pathChanged) {
@@ -98,7 +100,7 @@ export default function PageTransition({ children }) {
   }, [pathname, hash]);
 
   return <>
-    {showBrand && <div className="laaba-route-splash" style={{ '--splash-duration': `${splashDuration}ms` }} aria-hidden="true"><StoreBrand /><span>YOUR NEXT UPGRADE STARTS HERE</span></div>}
+    {showBrand && <div key={splashId} className="laaba-route-splash" style={{ '--splash-duration': `${splashDuration}ms` }} aria-hidden="true"><StoreBrand /><span>YOUR NEXT UPGRADE STARTS HERE</span></div>}
     <div id="main-content" className="page-transition" key={pathname} ref={content} tabIndex={-1}>{children}</div>
   </>;
 }
