@@ -3,6 +3,7 @@ import { brandSlug, canonicalBrand } from './brands';
 // Logo originals supplied with this project are preserved outside build output.
 const ASSET_FILES = {
   Amazon: 'amazon.webp', Anker: 'anker.webp', Aspor: 'aspor.webp', ATB: 'atb.webp',
+  Google: 'google-pixel.png',
   BOYA: 'boya.webp', CMF: 'cmf.webp', 'Green Lion': 'green-lion.webp', HMD: 'hmd.webp',
   Hollyland: 'hollyland.webp', HONOR: 'honor.svg', Infinix: 'infinix.webp', JBL: 'jbl.webp',
   Kieslect: 'kieslect.webp', Kingston: 'kingston.webp', LDNIO: 'ldnio.png', Nokia: 'nokia.webp',
