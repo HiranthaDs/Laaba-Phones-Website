@@ -1,0 +1,72 @@
+.laaba-route-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  display: grid;
+  place-content: center;
+  gap: 15px;
+  background: #e4f367;
+  color: #25271f;
+  text-align: center;
+  pointer-events: none;
+  animation: laaba-route-splash 1.05s cubic-bezier(.22, 1, .36, 1) both;
+}
+.laaba-route-splash .laaba-brand { justify-content: center; transform: scale(1.18); }
+.laaba-route-splash > span:last-child { margin-top: 10px; font-size: 11px; font-weight: 750; letter-spacing: .15em; }
+@keyframes laaba-route-splash {
+  0% { opacity: 0; clip-path: inset(0 0 100%); }
+  22%, 78% { opacity: 1; clip-path: inset(0); }
+  100% { opacity: 0; clip-path: inset(100% 0 0); }
+}
+.laaba-chat { position: fixed; right: max(18px, env(safe-area-inset-right)); bottom: max(18px, env(safe-area-inset-bottom)); z-index: 120; }
+.laaba-chat-trigger { display: flex; align-items: center; gap: 9px; min-height: 58px; padding: 6px 15px 6px 6px; border: 1px solid #137b43; border-radius: 999px; background: #147e49; color: #fff; box-shadow: 0 12px 32px #06432245; cursor: pointer; }
+.laaba-chat-trigger > span, .laaba-chat-icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: #25d366; color: #fff; }
+.laaba-chat-trigger b { font-size: 13px; white-space: nowrap; }
+.laaba-chat-trigger:hover { background: #0e663a; transform: translateY(-3px); }
+.laaba-chat-panel { position: absolute; right: 0; bottom: calc(100% + 13px); width: min(340px, calc(100vw - 32px)); padding: 16px; border: 1px solid #dce9dc; border-radius: 18px; background: #fff; box-shadow: 0 18px 50px #1a351d30; animation: laaba-chat-in .23s ease-out both; }
+@keyframes laaba-chat-in { from { opacity: 0; transform: translateY(10px) scale(.97); } to { opacity: 1; transform: none; } }
+.laaba-chat-head { display: flex; align-items: center; gap: 10px; }
+.laaba-chat-head .laaba-chat-icon { flex: none; }
+.laaba-chat-head div { flex: 1; display: grid; gap: 2px; }
+.laaba-chat-head strong { font-size: 15px; }
+.laaba-chat-head small { color: #5d675c; font-size: 11px; }
+.laaba-chat-head button { display: grid; place-items: center; width: 36px; height: 36px; border: 0; border-radius: 50%; background: #f1f4ee; cursor: pointer; }
+.laaba-chat-panel p { margin: 15px 0; color: #596157; font-size: 13px; line-height: 1.5; }
+.laaba-chat-panel > a { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 46px; margin-top: 7px; padding: 10px 12px; border: 1px solid #e3e9df; border-radius: 10px; color: #253126; font-size: 12px; font-weight: 650; }
+.laaba-chat-panel > a:hover { border-color: #8bc69e; background: #f2faf3; }
+@media (max-width: 760px) {
+  .lp-announcement { min-height: 38px; height: auto; font-size: 10px; line-height: 1.3; }
+  .laaba-brand small { font-size: 8px; }
+  .lp-brand-strip > span, .lp-device-check strong { font-size: 11px; line-height: 1.4; }
+  .lp-search-suggestions a, .lp-footer-links a, .lp-footer-links p { font-size: 13px; }
+  .lp-kicker { font-size: 11px; letter-spacing: .1em; }
+  .lp-section-heading > p, .lp-trust-grid p, .lp-visit > div > p, .lp-faq details p, .lp-about p { font-size: 14px; line-height: 1.65; }
+  .lp-text-link, .lp-button, .lp-tabs button, .lp-faq summary { font-size: 14px; }
+  .lp-tabs button { min-height: 44px; }
+  .lp-budget > div:last-child { grid-template-columns: 1fr; }
+  .lp-budget a { flex-direction: row; align-items: center; justify-content: space-between; min-height: 58px; padding: 12px 16px; }
+  .lp-budget small { font-size: 10px; }
+  .lp-budget strong { font-size: 17px; }
+  .lp-budget svg { align-self: center; }
+  .laaba-app .retail-product-card .product-meta, .laaba-app .retail-product-card .product-condition, .laaba-app .retail-product-card .product-stock { font-size: 11px; }
+  .laaba-app .retail-product-card .product-info h3 { font-size: 14px; line-height: 1.35; }
+  .laaba-app .retail-product-card .price-line strong { font-size: 17px; }
+  .laaba-app .retail-product-card .product-card-action { min-height: 42px; font-size: 12px; }
+  .laaba-app .catalog-search input, .laaba-app .lp-search input { font-size: 16px; }
+  .laaba-app .filter-toggle, .laaba-app .results-row p, .laaba-app .catalog-sort, .laaba-app .catalog-sort select { font-size: 13px; }
+  .laaba-app .catalog-brand-heading p, .laaba-app .detail-copy p, .laaba-app .cart-copy p, .laaba-app .about-hero p, .laaba-app .about-story p { font-size: 14px; line-height: 1.6; }
+  .laaba-app .catalog-filter-kicker, .laaba-app .data-note, .laaba-app .product-type-tile small { font-size: 11px; }
+  .laaba-app .lp-trust-grid h3 { font-size: 22px; }
+  .laaba-app .lp-faq summary { min-height: 56px; }
+  .laaba-chat { right: max(12px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom)); }
+  .laaba-chat-trigger { min-height: 52px; }
+  .laaba-chat-trigger > span { width: 40px; height: 40px; }
+}
+@media (max-width: 360px) {
+  .lp-product-grid, .catalog-results .product-grid { gap: 8px; }
+  .laaba-chat-trigger b { display: none; }
+  .laaba-chat-trigger { padding-right: 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .laaba-route-splash, .laaba-chat-panel { animation: none; }
+}

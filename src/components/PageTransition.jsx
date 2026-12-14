@@ -1,10 +1,12 @@
-import { useEffect, useLayoutEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
+import { StoreBrand } from './StoreHeader';
 
 export default function PageTransition({ children }) {
   const { pathname, search, hash } = useLocation();
   const previousPath = useRef(pathname);
   const content = useRef(null);
+  const [showBrand, setShowBrand] = useState(false);
   const params = new URLSearchParams(search);
   // Collection links can change the page without changing the pathname.
   // Leave search, price inputs and pagination alone so editing stays steady.
@@ -12,10 +14,21 @@ export default function PageTransition({ children }) {
 
   useLayoutEffect(() => {
     if (previousPath.current !== pathname) {
+      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const showOnce = !reducedMotion && sessionStorage.getItem('laaba-route-splash-shown') !== 'yes';
+      if (showOnce) {
+        sessionStorage.setItem('laaba-route-splash-shown', 'yes');
+        setShowBrand(true);
+      }
       window.scrollTo({ top: 0, behavior: 'instant' });
       content.current?.focus({ preventScroll: true });
       previousPath.current = pathname;
+      if (showOnce) {
+        const timer = window.setTimeout(() => setShowBrand(false), 1050);
+        return () => window.clearTimeout(timer);
+      }
     }
+    return undefined;
   }, [pathname]);
 
   useLayoutEffect(() => {
@@ -73,5 +86,8 @@ export default function PageTransition({ children }) {
     }
   }, [pathname, hash]);
 
-  return <div id="main-content" className="page-transition" key={pathname} ref={content} tabIndex={-1}>{children}</div>;
+  return <>
+    {showBrand && <div className="laaba-route-splash" aria-hidden="true"><StoreBrand /><span>YOUR NEXT UPGRADE STARTS HERE</span></div>}
+    <div id="main-content" className="page-transition" key={pathname} ref={content} tabIndex={-1}>{children}</div>
+  </>;
 }

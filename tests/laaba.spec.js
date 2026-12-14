@@ -374,14 +374,42 @@ test("home shows the requested brands and scrolls phone filters on mobile", asyn
   await tabs.getByRole("button", { name: "Google", exact: true }).click();
   await expect(tabs.getByRole("button", { name: "Google", exact: true })).toHaveAttribute("aria-pressed", "true");
 });
+test("WhatsApp helper and one-time branded route transition work on phone and desktop", async ({ page }) => {
+  for (const [index, width] of [320, 390, 1440].entries()) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto("/");
+    await expect(page.locator(".lp-guide")).toHaveCount(0);
+    const chat = page.getByRole("button", { name: "Open WhatsApp options" });
+    await chat.click();
+    await expect(page.locator(".laaba-chat-panel")).toBeVisible();
+    await expect(page.locator(".laaba-chat-panel a")).toHaveCount(3);
+    await page.keyboard.press("Escape");
+    await expect(page.locator(".laaba-chat-panel")).toHaveCount(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
+    await page.getByRole("link", { name: /Explore all phones/ }).click();
+    await expect(page).toHaveURL(/\/phones$/);
+    if (index === 0) {
+      await expect(page.locator(".laaba-route-splash .laaba-brand")).toBeVisible();
+      await expect(page.locator(".laaba-route-splash")).toHaveCount(0);
+    } else {
+      await expect(page.locator(".laaba-route-splash")).toHaveCount(0);
+    }
+  }
+});
 test("catalog loading uses product-shaped placeholders and iPhone promotion uses the supplied photo", async ({ page }) => {
+  let releaseCatalog;
+  const catalogGate = new Promise((resolve) => { releaseCatalog = resolve; });
   await page.route("https://script.google.com/macros/s/**/exec*", async (route) => {
-    await new Promise((resolve) => setTimeout(resolve, 1200));
+    await catalogGate;
     await route.fulfill({ json: { ok: true, products, sheet: "Products" } });
   });
   await page.goto("/", { waitUntil: "domcontentloaded" });
-  await expect(page.locator(".lp-product-grid .product-skeleton")).toHaveCount(4);
-  await expect(page.locator(".lp-product-grid .product-skeleton__actions")).toHaveCount(4);
+  try {
+    await expect(page.locator(".lp-product-grid .product-skeleton")).toHaveCount(4);
+    await expect(page.locator(".lp-product-grid .product-skeleton__actions")).toHaveCount(4);
+  } finally {
+    releaseCatalog();
+  }
   await expect(page.locator(".lp-collection.apple")).toHaveCSS("background-image", /images\.jpg/);
   await expect(page.locator(".lp-collection.apple img")).toHaveCount(0);
   const desktopCards = await page.locator(".lp-collections > a").evaluateAll((cards) =>

@@ -12,6 +12,7 @@ import './styles/catalog.css';
 import './styles/pages.css';
 import './styles/admin.css';
 import './styles/laaba.css';
+import './styles/polish.css';
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

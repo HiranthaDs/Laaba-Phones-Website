@@ -3,6 +3,7 @@ import { ArrowUpRight, MapPin, Phone } from "lucide-react";
 import StoreHeader, { StoreBrand } from "./StoreHeader";
 import PageTransition from "./PageTransition";
 import ChristmasSeason from "./ChristmasSeason";
+import FloatingWhatsApp from "./FloatingWhatsApp";
 import { CONFIG } from "../config";
 export default function Layout() {
   return (
@@ -15,6 +16,7 @@ export default function Layout() {
       <PageTransition>
         <Outlet />
       </PageTransition>
+      <FloatingWhatsApp />
       <footer className="lp-footer">
         <div className="shell">
           <div className="lp-footer-top">
