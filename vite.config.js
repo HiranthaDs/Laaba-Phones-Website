@@ -6,6 +6,9 @@ export default defineConfig({
   plugins: [react()],
   build: {
     target: 'es2020',
+    // MapLibre's Vite-minified worker throws during production tile rendering.
+    // Keep the production JS unminified so the 3D map works on Cloudflare.
+    minify: false,
     sourcemap: true,
     chunkSizeWarningLimit: 750,
     rollupOptions: {
