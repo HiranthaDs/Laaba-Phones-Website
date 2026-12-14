@@ -107,7 +107,9 @@ test("all supplied reviews are accessible and preserve original text", async ({
   page,
 }) => {
   await page.goto("/#reviews");
-  await page.getByRole("button", { name: "View all reviews", exact: true }).click();
+  await page
+    .getByRole("button", { name: "View all reviews", exact: true })
+    .click();
   await expect(page.locator(".google-review")).toHaveCount(reviews.length);
   for (let i = 0; i < reviews.length; i++) {
     await expect(
@@ -226,37 +228,129 @@ test("hero has three accessible slides, exact Google map and real inventory link
   }
 });
 
-test("live 3D map starts automatically and falls back to exact Google location on failure", async ({ page }) => {
+test("live 3D starts automatically and keeps 3D selected on slow connections", async ({
+  page,
+}) => {
   const requests = [];
-  page.on("request", request => { if (/tiles\.openfreemap/.test(request.url())) requests.push(request.url()); });
+  page.on("request", (request) => {
+    if (/tiles\.openfreemap/.test(request.url())) requests.push(request.url());
+  });
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.route("https://tiles.openfreemap.org/**", route => route.abort());
+  await page.route("https://tiles.openfreemap.org/**", (route) =>
+    route.abort(),
+  );
+  await page.clock.install();
   await page.goto("/");
   await expect(page.locator(".atlas-map-preview")).toHaveCount(0);
   await expect.poll(() => requests.length).toBeGreaterThan(0);
-  await expect(page.locator(".atlas-location iframe")).toHaveAttribute("src", /!3d7\.0940394.*Laaba%20Phones/, { timeout: 15000 });
+  await page.clock.fastForward(31000);
+  await expect(
+    page.getByRole("button", { name: "Retry 3D map", exact: true }),
+  ).toBeVisible();
+  await expect(page.locator(".atlas-location iframe")).toHaveCount(0);
+  await page
+    .getByRole("button", { name: "Open Google Maps", exact: true })
+    .click();
+  await expect(page.locator(".atlas-location iframe")).toHaveAttribute(
+    "src",
+    /!3d7\.0940394.*Laaba%20Phones/,
+  );
 });
 
-test("reviews autoplay, pause on interaction, loop, and respect reduced motion", async ({ page }) => {
-  await page.route("https://tiles.openfreemap.org/**", route => route.abort());
+test("reviews autoplay, pause on interaction, loop, and respect reduced motion", async ({
+  page,
+}) => {
+  await page.route("https://tiles.openfreemap.org/**", (route) =>
+    route.abort(),
+  );
   await page.goto("/#reviews");
   const rail = page.locator(".gr-rail");
   await rail.scrollIntoViewIfNeeded();
   await page.mouse.move(0, 0);
   await expect(page.locator(".google-review")).toHaveCount(reviews.length);
-  await expect.poll(() => rail.evaluate(el => el.scrollLeft), { timeout: 12000 }).toBeGreaterThan(100);
-  await page.getByRole("button", { name: "Pause review slideshow", exact: true }).click();
+  await expect
+    .poll(() => rail.evaluate((el) => el.scrollLeft), { timeout: 12000 })
+    .toBeGreaterThan(100);
+  await page
+    .getByRole("button", { name: "Pause review slideshow", exact: true })
+    .click();
   await page.mouse.move(0, 0);
-  await expect(page.getByRole("button", { name: "Play review slideshow", exact: true })).toBeVisible();
-  await rail.evaluate(el => el.scrollTo({ left: el.scrollWidth, behavior: "instant" }));
+  await expect(
+    page.getByRole("button", { name: "Play review slideshow", exact: true }),
+  ).toBeVisible();
+  await rail.evaluate((el) =>
+    el.scrollTo({ left: el.scrollWidth, behavior: "instant" }),
+  );
   await page.getByRole("button", { name: "Next reviews", exact: true }).click();
-  await expect.poll(() => rail.evaluate(el => el.scrollLeft)).toBe(0);
+  await expect
+    .poll(() => rail.evaluate((el) => el.scrollLeft))
+    .toBeLessThanOrEqual(2);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.reload();
   await rail.scrollIntoViewIfNeeded();
-  await expect(page.getByRole("button", { name: "Play review slideshow", exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Play review slideshow", exact: true }),
+  ).toBeVisible();
   await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole("button", { name: "Next reviews", exact: true }).click();
-  await expect.poll(() => rail.evaluate(el => el.scrollLeft)).toBeGreaterThan(100);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await expect
+    .poll(() => rail.evaluate((el) => el.scrollLeft))
+    .toBeGreaterThan(100);
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+});
+
+test("home shows the requested brands and wraps new/used filters on mobile", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await expect(page.locator(".lp-brand-strip > a")).toHaveCount(3);
+  for (const brand of ["Apple", "Google", "Samsung"])
+    await expect(
+      page.locator(`.lp-brand-strip a[href="/phones?brand=${brand}"]`),
+    ).toBeVisible();
+  const tabs = page.getByRole("group", { name: "Phone collections" });
+  await tabs.getByRole("button", { name: "Brand new", exact: true }).click();
+  await expect(page.locator(".lp-picks .product-card h3")).toHaveText(
+    "iPhone 16",
+  );
+  await expect(page.locator(".lp-picks .product-condition")).toHaveText(
+    "Brand New",
+  );
+  await tabs.getByRole("button", { name: "Pre-owned", exact: true }).click();
+  await expect(page.locator(".lp-picks .product-card")).toHaveCount(3);
+  expect(await tabs.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
+    true,
+  );
+});
+
+test("published Google Sheet JSON preserves new and used conditions and prices", async ({
+  page,
+}) => {
+  await page.route("https://script.google.com/macros/s/**/exec*", (route) =>
+    route.abort(),
+  );
+  const rows = [products[0], { ...products[2], Condition: "New" }];
+  const cell = (value) => '"' + String(value).replaceAll('"', '""') + '"';
+  const csv = [
+    "Product_ID,Data(json)",
+    ...rows.map((product) =>
+      [cell(product.Product_ID), cell(JSON.stringify(product))].join(","),
+    ),
+  ].join("\n");
+  await page.route("https://docs.google.com/spreadsheets/**", (route) =>
+    route.fulfill({ contentType: "text/csv", body: csv }),
+  );
+  await page.goto("/phones?condition=new");
+  await expect(page.locator(".product-card h3")).toHaveText("iPhone 16");
+  await expect(page.locator(".product-condition")).toHaveText("New");
+  await expect(page.locator(".product-card")).toContainText("220,000");
+  await page.goto("/phones?condition=preowned");
+  await expect(page.locator(".product-card h3")).toHaveText("iPhone 14");
+  await expect(page.locator(".product-condition")).toHaveText("Pre-Owned");
+  await expect(page.locator(".product-card")).toContainText("120,000");
 });

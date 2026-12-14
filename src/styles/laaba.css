@@ -460,9 +460,10 @@ html {
 }
 .lp-tabs {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   margin-bottom: 28px;
-  overflow: auto;
+  overflow: visible;
 }
 .lp-tabs button {
   padding: 11px 21px;

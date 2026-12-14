@@ -24,15 +24,12 @@ export default function Home() {
   const { products, loading } = useCatalog();
   const [tab, setTab] = useState("All phones");
   useDocumentMeta(
-    "Laaba Phones | Pre-owned phones in Gampaha",
-    "Find your next pre-owned phone at Laaba Phones, Gampaha. Compare devices, explore customer reviews and talk to our team.",
+    "Laaba Phones | New & pre-owned phones in Gampaha",
+    "Find your next new or pre-owned phone at Laaba Phones, Gampaha. Compare devices, explore customer reviews and talk to our team.",
     { canonical: "/", structuredData: [storeSchema(CONFIG.stores[0])] },
   );
   const phones = useMemo(
-    () =>
-      products
-        .filter((p) => p.category === "Mobile")
-        .sort((a, b) => Number(isUsed(b)) - Number(isUsed(a))),
+    () => products.filter((p) => p.category === "Mobile"),
     [products],
   );
   const accessory =
@@ -44,9 +41,13 @@ export default function Home() {
     ) || products.find((p) => p.category === "Accessories" && p.Image_URL1);
   const selection = phones
     .filter((p) =>
-      tab === "All phones" || tab === "Pre-owned"
-        ? tab === "All phones" || isUsed(p)
-        : p.Brand?.toLowerCase() === tab.toLowerCase(),
+      tab === "All phones"
+        ? true
+        : tab === "Pre-owned"
+          ? isUsed(p)
+          : tab === "Brand new"
+            ? conditionGroup(p.Condition) === "new"
+            : p.Brand?.toLowerCase() === tab.toLowerCase(),
     )
     .slice(0, 4);
   return (
@@ -58,7 +59,7 @@ export default function Home() {
           <br />
           <b>YOUR NEXT UPGRADE.</b>
         </span>
-        {["Apple", "Samsung", "Google", "OnePlus"].map((b) => (
+        {["Apple", "Google", "Samsung"].map((b) => (
           <Link key={b} to={`/phones?brand=${b}`}>
             <BrandLogo brand={b} />
             <ArrowUpRight size={15} />
@@ -102,18 +103,23 @@ export default function Home() {
           </Link>
         </div>
         <div className="lp-tabs" role="group" aria-label="Phone collections">
-          {["All phones", "Pre-owned", "Apple", "Samsung", "Google"].map(
-            (t) => (
-              <button
-                key={t}
-                className={t === tab ? "active" : ""}
-                aria-pressed={t === tab}
-                onClick={() => setTab(t)}
-              >
-                {t}
-              </button>
-            ),
-          )}
+          {[
+            "All phones",
+            "Brand new",
+            "Pre-owned",
+            "Apple",
+            "Samsung",
+            "Google",
+          ].map((t) => (
+            <button
+              key={t}
+              className={t === tab ? "active" : ""}
+              aria-pressed={t === tab}
+              onClick={() => setTab(t)}
+            >
+              {t}
+            </button>
+          ))}
         </div>
         <div className="lp-product-grid">
           {selection.map((p) => (

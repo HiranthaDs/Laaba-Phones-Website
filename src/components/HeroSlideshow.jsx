@@ -44,21 +44,29 @@ export default function HeroSlideshow() {
   const [google, setGoogle] = useState(false);
   const [mapReady, setMapReady] = useState(false);
   const [mapFailed, setMapFailed] = useState(false);
+  const [mapAttempt, setMapAttempt] = useState(0);
   const root = useRef(null);
-  const onReady = useCallback(() => setMapReady(true), []);
+  const onReady = useCallback(() => {
+    setMapReady(true);
+    setMapFailed(false);
+  }, []);
   const onFailure = useCallback(() => setMapFailed(true), []);
   const store = CONFIG.stores[0];
-  const selected = products
+  const available = products.filter(
+    (p) =>
+      p.category === "Mobile" &&
+      p.Stock_Qty !== 0 &&
+      !/sold.?out|out.?of.?stock/i.test(p.Status || ""),
+  );
+  const mixed = [
+    available.find((p) => conditionGroup(p.Condition) === "preowned"),
+    available.find((p) => conditionGroup(p.Condition) === "new"),
+    ...available,
+  ].filter(Boolean);
+  const selected = mixed
     .filter(
-      (p) =>
-        p.category === "Mobile" &&
-        p.Stock_Qty !== 0 &&
-        !/sold.?out|out.?of.?stock/i.test(p.Status || ""),
-    )
-    .sort(
-      (a, b) =>
-        Number(conditionGroup(b.Condition) === "preowned") -
-        Number(conditionGroup(a.Condition) === "preowned"),
+      (p, i) =>
+        mixed.findIndex((item) => item.Product_ID === p.Product_ID) === i,
     )
     .slice(0, 3);
 
@@ -84,7 +92,14 @@ export default function HeroSlideshow() {
     };
   }, []);
   useEffect(() => {
-    if (!playing || hovered || !visible || google || (active === 0 && !mapReady && !mapFailed)) return;
+    if (
+      !playing ||
+      hovered ||
+      !visible ||
+      google ||
+      (active === 0 && !mapReady && !mapFailed)
+    )
+      return;
     const timer = setTimeout(
       () => setActive((value) => (value + 1) % slides.length),
       12000,
@@ -141,47 +156,65 @@ export default function HeroSlideshow() {
                 </a>
               </div>
             </div>
-            <div
-              className={`atlas-location ${google || mapFailed ? "is-google" : ""}`}
-            >
+            <div className={`atlas-location ${google ? "is-google" : ""}`}>
               <div className="atlas-map-top">
                 <span>
                   <i /> GAMPAHA, SRI LANKA
                 </span>
                 <div role="group" aria-label="Map view">
                   <button
-                    aria-pressed={!google && !mapFailed}
+                    aria-pressed={!google}
                     onClick={() => {
                       setGoogle(false);
                       setMapFailed(false);
-                      if (google || mapFailed) setMapReady(false);
+                      if (google || mapFailed) {
+                        setMapReady(false);
+                        setMapAttempt((value) => value + 1);
+                      }
                     }}
                   >
                     3D view
                   </button>
-                  <button
-                    aria-pressed={google || mapFailed}
-                    onClick={() => setGoogle(true)}
-                  >
+                  <button aria-pressed={google} onClick={() => setGoogle(true)}>
                     Google Maps <ArrowUpRight size={12} />
                   </button>
                 </div>
               </div>
-              {!google && !mapFailed && (
+              {!google && (
                 <>
                   <Suspense fallback={null}>
-                    <LocationMap onReady={onReady} onFailure={onFailure} />
+                    <LocationMap
+                      key={mapAttempt}
+                      onReady={onReady}
+                      onFailure={onFailure}
+                    />
                   </Suspense>
                   <div className="atlas-map-fade" aria-hidden="true" />
-                  {!mapReady && (
+                  {!mapReady && !mapFailed && (
                     <div className="atlas-map-status" role="status">
                       <span /> Loading live 3D map?
                     </div>
                   )}
-                  {mapReady && <span className="atlas-map-hint">DRAG TO EXPLORE / ZOOM FOR A CLOSER LOOK</span>}
+                  {mapFailed && (
+                    <div className="atlas-map-retry" role="status">
+                      <span>The 3D map is taking longer to connect.</span>
+                      <button
+                        onClick={() => {
+                          setMapFailed(false);
+                          setMapReady(false);
+                          setMapAttempt((value) => value + 1);
+                        }}
+                      >
+                        Retry 3D map
+                      </button>
+                      <button onClick={() => setGoogle(true)}>
+                        Open Google Maps
+                      </button>
+                    </div>
+                  )}
                 </>
               )}
-              {(google || mapFailed) && (
+              {google && (
                 <iframe
                   src={store.embed}
                   width="800"
@@ -251,7 +284,16 @@ export default function HeroSlideshow() {
             </div>
             <div className="atlas-community">
               <div className="atlas-community-stat">
-                <div className="atlas-community-orbits" aria-hidden="true"><i /><i /><i /><span>Every connection<br />starts somewhere.</span></div>
+                <div className="atlas-community-orbits" aria-hidden="true">
+                  <i />
+                  <i />
+                  <i />
+                  <span>
+                    Every connection
+                    <br />
+                    starts somewhere.
+                  </span>
+                </div>
                 <span className="atlas-overline">
                   <i /> A GROWING LAABA COMMUNITY
                 </span>
@@ -279,32 +321,40 @@ export default function HeroSlideshow() {
                 </div>
               </div>
               <div className="atlas-trust-panel">
-                <div className="atlas-trust-intro"><span>THE UPGRADE, RECONSIDERED.</span><h2>Pre-owned.<br /><em>Full of possibility.</em></h2><p>A little less spent. A lot more to look forward to.</p></div>
+                <div className="atlas-trust-intro">
+                  <span>FIND THE PHONE THAT FITS.</span>
+                  <h2>
+                    Brand new or pre-owned.
+                    <br />
+                    <em>Always your choice.</em>
+                  </h2>
+                  <p>A little less spent. A lot more to look forward to.</p>
+                </div>
                 <div className="atlas-trust-list">
-                {[
-                  [
-                    ScanLine,
-                    "A closer look. A clearer choice.",
-                    "Ask about the exact device, its battery health and condition before you decide.",
-                  ],
-                  [
-                    ShieldCheck,
-                    "Know what comes with it.",
-                    "Get clear answers about warranty, accessories and the final price.",
-                  ],
-                  [
-                    MessageCircle,
-                    "Real people, right here.",
-                    "Talk to our Gampaha team online, or come in and meet us in person.",
-                  ],
-                ].map(([Icon, title, copy], index) => (
-                  <article key={title}>
-                    <span>0{index + 1}</span>
-                    <Icon size={25} />
-                    <h2>{title}</h2>
-                    <p>{copy}</p>
-                  </article>
-                ))}
+                  {[
+                    [
+                      ScanLine,
+                      "A closer look. A clearer choice.",
+                      "Ask about the exact device, its battery health and condition before you decide.",
+                    ],
+                    [
+                      ShieldCheck,
+                      "Know what comes with it.",
+                      "Get clear answers about warranty, accessories and the final price.",
+                    ],
+                    [
+                      MessageCircle,
+                      "Real people, right here.",
+                      "Talk to our Gampaha team online, or come in and meet us in person.",
+                    ],
+                  ].map(([Icon, title, copy], index) => (
+                    <article key={title}>
+                      <span>0{index + 1}</span>
+                      <Icon size={25} />
+                      <h2>{title}</h2>
+                      <p>{copy}</p>
+                    </article>
+                  ))}
                 </div>
               </div>
             </div>
@@ -353,7 +403,9 @@ export default function HeroSlideshow() {
                       0{index + 1} / {product.Condition || "Confirm condition"}
                     </span>
                     <div className="atlas-device-art">
-                      <span className="atlas-device-number" aria-hidden="true">0{index + 1}</span>
+                      <span className="atlas-device-number" aria-hidden="true">
+                        0{index + 1}
+                      </span>
                       <SmartImage
                         src={product.Image_URL1}
                         alternatives={product.images}
@@ -378,7 +430,14 @@ export default function HeroSlideshow() {
                   </Link>
                 ))}
               </div>
-              {selected.length > 0 && <div className="atlas-collection-foot"><span>YOUR NEXT GREAT FIND IS ALREADY HERE.</span><Link to="/phones?condition=preowned">Discover pre-owned <ArrowUpRight size={15} /></Link></div>}
+              {selected.length > 0 && (
+                <div className="atlas-collection-foot">
+                  <span>YOUR NEXT GREAT FIND IS ALREADY HERE.</span>
+                  <Link to="/phones?condition=preowned">
+                    Discover pre-owned <ArrowUpRight size={15} />
+                  </Link>
+                </div>
+              )}
               {!selected.length && (
                 <div className="atlas-inventory-empty">
                   <MapPin size={25} />
