@@ -63,8 +63,24 @@
 .laaba-chat-head small { color: #5d675c; font-size: 11px; }
 .laaba-chat-head button { display: grid; place-items: center; width: 36px; height: 36px; border: 0; border-radius: 50%; background: #f1f4ee; cursor: pointer; }
 .laaba-chat-panel p { margin: 15px 0; color: #596157; font-size: 13px; line-height: 1.5; }
-.laaba-chat-panel > a { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 46px; margin-top: 7px; padding: 10px 12px; border: 1px solid #e3e9df; border-radius: 10px; color: #253126; font-size: 12px; font-weight: 650; }
-.laaba-chat-panel > a:hover { border-color: #8bc69e; background: #f2faf3; }
+.laaba-chat-panel { max-height: calc(100dvh - 108px - env(safe-area-inset-bottom)); overflow-y: auto; overscroll-behavior: contain; }
+.laaba-chat-panel > a, .laaba-exchange summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 46px; margin-top: 7px; padding: 10px 12px; border: 1px solid #e3e9df; border-radius: 10px; color: #253126; font-size: 12px; font-weight: 650; cursor: pointer; }
+.laaba-chat-panel > a:hover, .laaba-exchange summary:hover { border-color: #8bc69e; background: #f2faf3; }
+.laaba-exchange summary::-webkit-details-marker { display: none; }
+.laaba-exchange[open] summary svg { transform: rotate(180deg); }
+.laaba-exchange form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 14px; }
+.laaba-exchange label { display: grid; gap: 5px; color: #253126; font-size: 13px; font-weight: 600; }
+.laaba-exchange input[type="text"] { width: 100%; min-height: 44px; padding: 8px; font-size: 16px; border: 1px solid #c8d3c5; border-radius: 8px; }
+.exchange-field { position: relative; min-width: 0; }
+.exchange-field label { margin-bottom: 5px; }
+.exchange-field-model, .exchange-field-color { grid-column: 1 / -1; }
+.exchange-field ul { position: absolute; top: 100%; inset-inline: 0; z-index: 2; list-style: none; margin: 4px 0 0; padding: 3px; max-height: 144px; background: white; box-shadow: 0 8px 20px #18381924; overflow-y: auto; overscroll-behavior: contain; border: 1px solid #c8d3c5; border-radius: 8px; }
+.exchange-field-color ul { top: auto; bottom: 100%; }
+.exchange-field li { padding: 10px 8px; font-size: 14px; cursor: pointer; border-radius: 5px; overflow-wrap: anywhere; }
+.exchange-field li:hover, .exchange-field li[aria-selected="true"] { background: #eaf1df; }
+.laaba-exchange .laaba-exchange-box { display: flex; grid-column: 1 / -1; align-items: center; gap: 8px; min-height: 36px; cursor: pointer; }
+.laaba-exchange input[type="checkbox"] { width: 18px; height: 18px; accent-color: #147e49; }
+.laaba-exchange button { display: flex; grid-column: 1 / -1; justify-content: center; align-items: center; gap: 8px; min-height: 44px; border: 0; border-radius: 10px; background: #147e49; color: white; font-weight: 650; cursor: pointer; }
 @media (max-width: 760px) {
   .lp-announcement { min-height: 38px; height: auto; font-size: 10px; line-height: 1.3; }
   .laaba-brand small { font-size: 8px; }

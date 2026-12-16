@@ -42,6 +42,8 @@ export default function Layout() {
                 <Link to="/phones?condition=preowned">Pre-owned phones</Link>
                 <Link to="/phones">All phones</Link>
                 <Link to="/accessories">Accessories</Link>
+                <Link to="/why-laaba">Why Laaba</Link>
+                <Link to="/blog">Buying guides</Link>
                 <Link to="/cart">Your bag</Link>
               </div>
               <div>

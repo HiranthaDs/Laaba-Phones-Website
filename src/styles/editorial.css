@@ -1,0 +1,101 @@
+@font-face {
+  font-family: Whisper;
+  src: url('/assets/fonts/whisper-latin.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+.route-motto, .more-phones h2 em, .why-signature {
+  font-family: Whisper, cursive;
+  font-weight: 400;
+  font-style: normal;
+}
+.route-motto {
+  position: absolute;
+  inset-inline: 16px;
+  bottom: max(9vh, calc(env(safe-area-inset-bottom) + 14px));
+  text-align: center;
+  font-size: clamp(32px, 4vw, 54px);
+  animation: laaba-signature var(--splash-duration) both;
+}
+.more-phones {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  background: radial-gradient(ellipse at 85% 70%, #495c3c, transparent 50%), #172920;
+  color: #f7f5e8;
+  padding: clamp(46px, 7vw, 100px) 0;
+}
+.more-phones::before, .more-phones::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  right: -11%;
+  top: -32%;
+  width: 61%;
+  height: 155%;
+  border: 1px solid #d4deaa38;
+  border-radius: 50%;
+  transform: rotate(-30deg);
+}
+.more-phones::after { right: -5%; top: -23%; }
+.more-phones-inner { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 8%; }
+.more-phones h2 { margin: 0 0 28px; font-size: clamp(48px, 6vw, 94px); letter-spacing: -.07em; line-height: 1; font-weight: 500; }
+.more-phones h2 em { display: block; width: fit-content; padding: 0 .16em .12em 0; font-size: 1.25em; line-height: .92; letter-spacing: -.035em; color: #e4f367; }
+.customer-prints { position: relative; width: 100%; aspect-ratio: 1.8; }
+.customer-prints img {
+  --angle: -12deg;
+  position: absolute;
+  left: 2%; top: 9%;
+  width: 36%; height: auto;
+  border: clamp(3px, .5vw, 7px) solid #faf8ed;
+  border-bottom-width: clamp(10px, 1.4vw, 18px);
+  box-shadow: 0 12px 26px #0b190e58;
+  transform: rotate(var(--angle));
+}
+.customer-prints img:nth-child(2) { --angle: 3deg; top: 0; left: 32%; z-index: 1; animation-delay: 90ms; }
+.customer-prints img:nth-child(3) { --angle: 13deg; left: 62%; top: 6%; animation-delay: 180ms; }
+@media (prefers-reduced-motion: no-preference) {
+  .is-revealed .customer-prints img { animation-name: arrange-prints; animation-duration: 1.15s; animation-fill-mode: both; animation-timing-function: cubic-bezier(.2,.8,.2,1); }
+  .is-revealed h2 em { animation: reveal-handwriting 1.2s ease-out both; }
+}
+@keyframes arrange-prints {
+  from { opacity: 0; transform: translate(-10%, 16%) rotate(-4deg) scale(.92); }
+  to { opacity: 1; transform: rotate(var(--angle)); }
+}
+@keyframes reveal-handwriting { from { clip-path: inset(-10% 100% -15% -6%); } to { clip-path: inset(-10% -6% -15% -6%); } }
+.why-intro, .why-visit, .why-blog, .editorial-index { padding-block: clamp(48px, 7vw, 96px); }
+.why-intro { display: grid; grid-template-columns: 1fr 1.1fr; align-items: center; gap: clamp(32px, 7vw, 96px); }
+.why-intro img, .guide-article > img { display: block; width: 100%; height: auto; border-radius: 16px; }
+.why-intro h1, .editorial-index h1 { margin: 0; max-width: 19ch; font-size: clamp(44px, 6vw, 84px); font-weight: 550; line-height: 1.04; letter-spacing: -.065em; }
+.why-signature { margin: 4px 0 20px; font-size: clamp(34px, 4vw, 56px); line-height: 1.05; color: #506b36; }
+.why-page p:not(.why-signature), .editorial-index p { font-size: 16px; line-height: 1.7; }
+.why-page h2, .related-guides h2 { font-size: clamp(30px, 4vw, 48px); letter-spacing: -.045em; font-weight: 550; line-height: 1.1; margin: 0 0 24px; }
+.why-page h3, .guide-card h3 { font-size: clamp(21px, 2vw, 29px); font-weight: 550; line-height: 1.2; letter-spacing: -.035em; margin: 0; }
+.why-warranty { background: #1c3026; color: #faf8ef; padding-block: clamp(42px, 6vw, 80px); scroll-margin-top: 100px; }
+.warranty-pair { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(24px, 6vw, 80px); margin: 30px 0 16px; }
+.warranty-pair article { border-top: 1px solid #778c75; padding-top: 24px; }
+.warranty-pair h3, .why-warranty .lp-text-link { color: #e4f367; }
+.why-visit { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(24px, 4vw, 64px); }
+.why-blog .lp-section-heading { align-items: baseline; }
+.why-blog .lp-section-heading h2 { margin: 0; }
+.editorial-index h1 { margin: 20px 0; }
+.editorial-intro { max-width: 62ch; color: #536050; margin: 20px 0 32px; }
+.guide-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: clamp(20px, 3vw, 40px); }
+.guide-card { display: block; border-top: 1px solid #bdc6b8; padding-top: 14px; color: inherit; }
+.guide-card img { display: block; width: 100%; height: auto; border-radius: 10px; }
+.guide-card > div { padding: 18px 0 0; }
+.guide-card p { font-size: 15px; line-height: 1.6; color: #536050; }
+.guide-card:is(:hover, :focus-visible) h3 { text-decoration: underline; text-underline-offset: 4px; }
+.guide-article { max-width: 960px; margin-inline: auto; }
+.guide-prose { max-width: 68ch; margin: 40px auto 0; }
+.guide-prose h2 { font-size: clamp(25px, 3vw, 34px); line-height: 1.15; letter-spacing: -.04em; margin: 36px 0 12px; }
+.guide-prose p { margin: 0 0 20px; }
+.related-guides { margin-top: 70px; }
+@media (max-width: 700px) {
+  .more-phones-inner, .why-intro, .why-visit, .warranty-pair { grid-template-columns: 1fr; }
+  .more-phones-inner { gap: 32px; }
+  .customer-prints { width: min(94%, 430px); margin: 0 auto; }
+  .more-phones h2 em { display: inline-block; }
+  .why-visit h2 { margin-bottom: 0; }
+}

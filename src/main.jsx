@@ -13,6 +13,7 @@ import './styles/pages.css';
 import './styles/admin.css';
 import './styles/laaba.css';
 import './styles/polish.css';
+import './styles/editorial.css';
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

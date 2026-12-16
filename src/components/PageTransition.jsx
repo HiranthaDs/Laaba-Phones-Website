@@ -107,6 +107,7 @@ export default function PageTransition({ children }) {
         }}
       >
         <div className="route-signature"><StoreBrand /><i /></div>
+        <span className="route-motto">More than just phones</span>
       </div>,
       document.body,
     )}

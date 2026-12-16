@@ -10,12 +10,12 @@ function advance(track, direction) {
   track.scrollTo({ left: target, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
 }
 
-export default function HomeRail({ label, className, children }) {
+export default function HomeRail({ label, className, children, autoPlay = true }) {
   const track = useRef(null);
   const [overflow, setOverflow] = useState(false);
   const [visible, setVisible] = useState(false);
   const [hovered, setHovered] = useState(false);
-  const [playing, setPlaying] = useState(() => !matchMedia("(prefers-reduced-motion: reduce)").matches);
+  const [playing, setPlaying] = useState(() => autoPlay && !matchMedia("(prefers-reduced-motion: reduce)").matches);
 
   useEffect(() => {
     const node = track.current;
@@ -46,9 +46,9 @@ export default function HomeRail({ label, className, children }) {
       </div>
       {overflow && <div className="lp-rail-controls">
         <button aria-label={`Previous ${label}`} onClick={() => move(-1)}><ArrowLeft size={17} /></button>
-        <button aria-label={`${playing ? "Pause" : "Play"} ${label}`} onClick={() => setPlaying(!playing)}>
+        {autoPlay && <button aria-label={`${playing ? "Pause" : "Play"} ${label}`} onClick={() => setPlaying(!playing)}>
           {playing ? <Pause size={16} /> : <Play size={16} />}
-        </button>
+        </button>}
         <button aria-label={`Next ${label}`} onClick={() => move(1)}><ArrowRight size={17} /></button>
       </div>}
     </div>

@@ -1,5 +1,5 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { resolve } from "node:path";
+import { dirname, resolve } from "node:path";
 import { loadEnv } from "vite";
 import {
   loadBuildCatalog,
@@ -8,6 +8,7 @@ import {
 } from "./catalog-build-data.mjs";
 import { getPricing } from "../src/lib/catalog.js";
 import { conditionGroup } from "../src/lib/condition.js";
+import { articleSchema, blogDescription, blogTitle, guides, warranties, whyDescription, whyTitle } from "../src/data/buyingGuides.js";
 
 const dist = resolve("dist");
 const env = loadEnv("production", process.cwd(), "VITE_");
@@ -53,6 +54,8 @@ function page(
     : "";
   return template
     .replace(/<title>.*?<\/title>/, `<title>${escape(title)}</title>`)
+    .replace(/<meta property="og:type" content="[^"]*"\s*\/?\s*>/,
+      `<meta property="og:type" content="${schema["@type"] === "BlogPosting" ? "article" : "website"}">`)
     .replace(
       /<meta name="description" content="[^"]*"\s*\/?\s*>/,
       `<meta name="description" content="${escape(description)}">`,
@@ -86,8 +89,26 @@ const paths = [
   "/smart-watches",
   "/brands",
   "/about",
+  "/happy-customers",
   "/stores/gampaha",
 ];
+const guideLinks = guides.map(guide => `<article><a href="/blog/${guide.slug}"><img src="/assets/seo/${guide.image}-800.webp" alt="${escape(guide.alt)}"><h2>${escape(guide.title)}</h2></a><p>${escape(guide.description)}</p></article>`).join("");
+async function editorialPage(path, title, description, schema, content, image) {
+  const file = resolve(dist, path.slice(1) + ".html");
+  await mkdir(dirname(file), { recursive: true });
+  await writeFile(file, page(title, description, path, schema, content, image));
+  paths.push(path);
+}
+await editorialPage("/why-laaba", whyTitle, whyDescription, store,
+  warranties.map(w => `<h2>${escape(w.title)}</h2><p>${escape(w.text)}</p>`).join("") +
+  '<p><a href="/happy-customers">Happy customers</a></p><h2><a href="/blog">Phone buying guides</a></h2>' + guideLinks);
+await editorialPage("/blog", blogTitle, blogDescription, { "@context": "https://schema.org", "@type": "Blog", name: blogTitle, description: blogDescription }, guideLinks);
+for (const guide of guides) {
+  await editorialPage(`/blog/${guide.slug}`, `${guide.title} | Laaba Phones`, guide.description, articleSchema(guide, site),
+    `<img src="/assets/seo/${guide.image}-800.webp" alt="${escape(guide.alt)}">` +
+    guide.sections.map(([heading, body]) => `<h2>${escape(heading)}</h2><p>${escape(body)}</p>`).join("") +
+    `<p><a href="${escape(guide.to)}">${escape(guide.action)}</a></p><a href="/blog">All buying guides</a>`, `/assets/seo/${guide.image}-1600.webp`);
+}
 for (const product of catalog.products) {
   const path = `/product/${encodeURIComponent(product.Product_ID)}`;
   const price = getPricing(product).current;
@@ -168,6 +189,8 @@ await writeFile(
     "Laaba Phones | Pre-owned phones in Gampaha",
     "Your next great phone. A little less. Explore pre-owned devices and everyday upgrades at Laaba Phones, Gampaha.",
     "/",
+    store,
+    '<p><a href="/why-laaba">Why Laaba</a> · <a href="/blog">Phone buying guides</a></p>',
   ),
 );
 if (site) {

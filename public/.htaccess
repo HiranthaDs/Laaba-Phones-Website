@@ -1,5 +1,8 @@
 RewriteEngine On
 
+RewriteCond %{REQUEST_FILENAME}.html -f
+RewriteRule ^(why-laaba|blog|blog/[a-z0-9-]+)$ $1.html [L]
+
 # Serve real assets and generated files directly.
 RewriteCond %{REQUEST_FILENAME} -f [OR]
 RewriteCond %{REQUEST_FILENAME} -d

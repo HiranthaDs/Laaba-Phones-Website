@@ -2,8 +2,6 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   ArrowUpRight,
-  BatteryCharging,
-  ScanLine,
   ShieldCheck,
   ChevronRight,
 } from "lucide-react";
@@ -18,6 +16,7 @@ import SmartImage from "../components/SmartImage";
 import CatalogNotice from "../components/CatalogNotice";
 import GoogleReviews from "../components/GoogleReviews";
 import HappyCustomers from "../components/HappyCustomers";
+import MoreThanPhones from "../components/MoreThanPhones";
 import HomeRail from "../components/HomeRail";
 import { getPricing } from "../lib/catalog";
 import { conditionGroup } from "../lib/condition";
@@ -26,18 +25,21 @@ import { storeSchema } from "../lib/seo";
 const isUsed = (p) => conditionGroup(p.Condition) === "preowned";
 const desktopQuery = "(min-width: 1024px)";
 
-function HomeProductRail({ items, label, desktop }) {
-  const products = desktop ? items.slice(0, 14) : items;
-  const cards = products.map(product => <ProductCard key={product.Product_ID} product={product} />);
-  if (desktop && cards.length) {
-    cards.push(
-      <Link key="catalog-link" to={`/${label}`} className="lp-see-more" aria-label={`See more ${label}`}>
-        <ArrowUpRight size={28} aria-hidden="true" />
-        <span>See more</span>
-      </Link>
-    );
-  }
-  return <HomeRail label={label} className="lp-product-grid">{cards}</HomeRail>;
+function HomeProducts({ items, label, desktop }) {
+  const cards = items.slice(0, desktop ? 20 : 6).map(product =>
+    <ProductCard key={product.Product_ID} product={product} />
+  );
+  if (!desktop) return <div className="lp-product-grid" role="region" aria-label={label}>{cards}</div>;
+
+  return (
+    <div className="lp-product-rows" role="region" aria-label={label}>
+      {[cards.slice(0, 10), cards.slice(10)].map((row, index) => row.length > 0 && (
+        <HomeRail key={index} label={`${label} row ${index + 1}`} className="lp-product-grid" autoPlay={false}>
+          {row}
+        </HomeRail>
+      ))}
+    </div>
+  );
 }
 
 export default function Home() {
@@ -156,9 +158,9 @@ export default function Home() {
           ))}
         </div>
         {loading && !products.length ? (
-          <ProductSkeletons count={desktop ? 4 : 8} className="lp-product-grid" />
+          <ProductSkeletons count={desktop ? 4 : 6} className="lp-product-grid" />
         ) : (
-          <HomeProductRail key={tab} label="phones" items={selection} desktop={desktop} />
+          <HomeProducts key={tab} label="phones" items={selection} desktop={desktop} />
         )}
         {!selection.length && !loading && (
           <div className="lp-empty">
@@ -212,71 +214,19 @@ export default function Home() {
         </Link>
         {(loading || accessories.length > 0) && (
           <div className="lp-accessory-picks" role="region" aria-label="Featured accessories">
+            <div className="lp-section-heading">
+              <h2>Accessories</h2>
+              <Link className="lp-text-link" to="/accessories">Explore all accessories <ArrowUpRight size={18} /></Link>
+            </div>
             {loading && !products.length ? (
-              <ProductSkeletons count={desktop ? 4 : 8} className="lp-product-grid" />
+              <ProductSkeletons count={desktop ? 4 : 6} className="lp-product-grid" />
             ) : (
-              <HomeProductRail label="accessories" items={accessories} desktop={desktop} />
+              <HomeProducts label="accessories" items={accessories} desktop={desktop} />
             )}
           </div>
         )}
       </section>
-      <section className="lp-why" id="why-laaba">
-        <div className="shell">
-          <div className="lp-section-heading">
-            <div>
-              <span className="lp-kicker">
-                PRE-OWNED. FULL OF POSSIBILITIES.
-              </span>
-              <h2>
-                A good upgrade starts
-                <br />
-                with the right questions.
-              </h2>
-            </div>
-            <p>
-              Choose with confidence. Get to know the exact device before you
-              make it yours.
-            </p>
-          </div>
-          <div className="lp-trust-grid">
-            {[
-              [
-                ScanLine,
-                "01",
-                "Look a little closer.",
-                "Ask for close-up photos of the exact device, its screen and body condition.",
-              ],
-              [
-                BatteryCharging,
-                "02",
-                "Know what’s inside.",
-                "Check battery health, storage, repair history and essential features with our team.",
-              ],
-              [
-                ShieldCheck,
-                "03",
-                "Get the full picture.",
-                "Confirm the warranty, included accessories and final price before you buy.",
-              ],
-            ].map(([Icon, n, title, body]) => (
-              <article key={n}>
-                <div>
-                  <Icon size={30} />
-                  <span>{n}</span>
-                </div>
-                <h3>{title}</h3>
-                <p>{body}</p>
-              </article>
-            ))}
-          </div>
-          <a
-            href={`https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent("Hi Laaba Phones! I am looking for a pre-owned phone. Can you help me compare condition, battery health and warranty?")}`}
-            className="lp-text-link"
-          >
-            Let's talk through your next upgrade <ArrowUpRight size={18} />
-          </a>
-        </div>
-      </section>
+      <MoreThanPhones />
       <LocationSection />
       <GoogleReviews />
       <section className="lp-visit shell">
@@ -318,7 +268,7 @@ export default function Home() {
           <span className="lp-warranty-icon"><ShieldCheck size={30} aria-hidden="true" /></span>
           <div>
             <h3>What warranty comes with my phone?</h3>
-            <p>Coverage and duration vary by device. Check the warranty on the product listing, or send us the model you have in mind.</p>
+            <p>We offer a 5-year software warranty and a 6-month phone-to-phone warranty. <Link to="/why-laaba#warranty">Read about both warranties</Link> and ask us which terms apply to your device.</p>
             <a className="lp-text-link" href={`https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent("Hi Laaba Phones! Could you confirm the warranty period and what it covers for the phone I'm considering?")}`}>
               Ask about warranty <ArrowUpRight size={16} />
             </a>

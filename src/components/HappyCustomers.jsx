@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowUpRight } from "lucide-react";
-import { customerEmbed, customerAlbum } from "../lib/customerPost";
+import { Link } from "react-router-dom";
+import { customerEmbed } from "../lib/customerPost";
+import CustomerPhotoGrid from "./CustomerPhotoGrid";
 
 function CustomerPostEmbed() {
   const container = useRef(null);
@@ -27,12 +29,11 @@ export default function HappyCustomers() {
       <div className="shell">
         <div className="lp-section-heading">
           <h2 id="customers-heading">Happy customers.</h2>
-          <a className="lp-text-link" href={customerAlbum} target="_blank" rel="noreferrer">
-            View album on Facebook <ArrowUpRight size={17} />
-          </a>
+          <Link className="lp-text-link" to="/happy-customers">
+            See all customer photos <ArrowUpRight size={17} />
+          </Link>
         </div>
-        <iframe className="lp-gallery-frame" title="Happy customers photo slideshow"
-          src="/customer-gallery.html" loading="lazy" />
+        <CustomerPhotoGrid limit={4} />
         <details className="lp-original-post" onToggle={(event) => setShowPost(event.currentTarget.open)}>
           <summary>View original Facebook post</summary>
           {showPost && <CustomerPostEmbed />}

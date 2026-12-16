@@ -522,35 +522,24 @@ html {
   border-color: #25271f;
   color: white;
 }
+.lp-product-rows { display: grid; gap: 20px; }
 .lp-product-grid {
   --rail-gap: 20px;
   --columns: 4;
   display: grid;
-  grid-auto-flow: column;
-  grid-template-rows: repeat(2, auto);
-  grid-auto-columns: calc((100% + var(--rail-gap)) / var(--columns) - var(--rail-gap));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--rail-gap);
-  overflow-x: auto;
-  scroll-snap-type: x proximity;
   padding-block: 4px;
 }
 .lp-product-grid > * { min-width: 0; scroll-snap-align: start; }
 @media (min-width: 1024px) {
-  .lp-product-grid { grid-template-rows: auto; }
-  .lp-see-more {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 16px;
-    border-radius: 8px;
-    border: 1px solid #d6d9cc;
-    background: #eef1e4;
-    color: #25271f;
-    font-size: 19px;
-    font-weight: 600;
+  .lp-product-grid {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: calc((100% + var(--rail-gap)) / var(--columns) - var(--rail-gap));
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
   }
-  .lp-see-more:hover, .lp-see-more:focus-visible { background: #e4f367; }
 }
 @media (min-width: 761px) and (max-width: 1050px) {
   .lp-product-grid { --columns: 2; --rail-gap: 12px; }
@@ -923,19 +912,10 @@ html {
 .lp-warranty h3 { margin: 0; font-size: 19px; }
 .lp-warranty p { max-width: 60ch; margin: 8px 0 14px; line-height: 1.6; }
 .lp-customers { padding: clamp(30px, 5vw, 70px) 0; background: #eef0e6; }
-.lp-gallery-frame {
-  display: block;
-  width: 100%;
-  height: clamp(320px, 34vw, 450px);
-  border: 0;
-}
 .lp-original-post { margin-top: 12px; }
 .lp-original-post summary { width: fit-content; padding: 10px 0; cursor: pointer; }
 .lp-customer-embed { position: relative; width: 100%; max-width: 500px; aspect-ratio: 500 / 646; }
 .lp-customer-embed iframe { position: absolute; inset: 0; width: 500px; max-width: none; border: 0; transform-origin: top left; background: white; }
-@media (max-width: 760px) {
-  .lp-gallery-frame { height: clamp(260px, 73vw, 420px); }
-}
 .lp-faq details {
   border-bottom: 1px solid var(--line);
   padding: 22px 0;

@@ -1,13 +1,21 @@
-import { Navigate, Route, Routes, useSearchParams } from 'react-router-dom';
+import { Navigate, Route, Routes, useLocation, useSearchParams } from 'react-router-dom';
 import Layout from './components/Layout';
 import About from './pages/About';
 import Cart from './pages/Cart';
 import Catalog from './pages/Catalog';
 import Home from './pages/Home';
+import WhyLaaba from './pages/WhyLaaba';
+import { BlogArticle, BlogIndex } from './pages/BuyingGuides';
+import HappyCustomersGallery from './pages/HappyCustomersGallery';
 import NotFound from './pages/NotFound';
 import ProductDetail from './pages/ProductDetail';
 import Brands from './pages/Brands';
 import Admin from './pages/Admin';
+
+function HomeEntry() {
+  const { hash } = useLocation();
+  return hash === '#why-laaba' ? <Navigate to="/why-laaba" replace /> : <Home />;
+}
 
 function LegacyProductRedirect() {
   const [params] = useSearchParams();
@@ -19,7 +27,12 @@ export default function App() {
   return (
     <Routes>
       <Route element={<Layout />}>
-        <Route index element={<Home />} />
+        <Route index element={<HomeEntry />} />
+        <Route path="why-laaba" element={<WhyLaaba />} />
+        <Route path="blog" element={<BlogIndex />} />
+        <Route path="blog/:slug" element={<BlogArticle />} />
+        <Route path="happy-customers" element={<HappyCustomersGallery />} />
+        <Route path="customer-gallery.html" element={<Navigate replace to="/happy-customers" />} />
         <Route path="shop" element={<Catalog />} />
         <Route path="phones" element={<Catalog />} />
         <Route path="tablets" element={<Catalog />} />

@@ -69,7 +69,7 @@ export default function StoreHeader() {
           >
             <NavLink to="/phones?condition=preowned">Pre-owned phones</NavLink>
             <NavLink to="/shop" state={{ fromHeader: true }}>Shop all</NavLink>
-            <Link to="/#why-laaba">Why Laaba</Link>
+            <NavLink to="/why-laaba">Why Laaba</NavLink>
             <Link to="/#reviews">Reviews</Link>
             <NavLink to="/about">Visit us</NavLink>
           </nav>
