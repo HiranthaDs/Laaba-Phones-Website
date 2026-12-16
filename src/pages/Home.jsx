@@ -1,8 +1,7 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   ArrowUpRight,
-  ArrowRight,
   BatteryCharging,
   ScanLine,
   ShieldCheck,
@@ -18,13 +17,40 @@ import { ProductSkeletons } from "../components/ProductGrid";
 import SmartImage from "../components/SmartImage";
 import CatalogNotice from "../components/CatalogNotice";
 import GoogleReviews from "../components/GoogleReviews";
+import HappyCustomers from "../components/HappyCustomers";
+import HomeRail from "../components/HomeRail";
+import { getPricing } from "../lib/catalog";
 import { conditionGroup } from "../lib/condition";
 import { CONFIG } from "../config";
 import { storeSchema } from "../lib/seo";
 const isUsed = (p) => conditionGroup(p.Condition) === "preowned";
+const desktopQuery = "(min-width: 1024px)";
+
+function HomeProductRail({ items, label, desktop }) {
+  const products = desktop ? items.slice(0, 14) : items;
+  const cards = products.map(product => <ProductCard key={product.Product_ID} product={product} />);
+  if (desktop && cards.length) {
+    cards.push(
+      <Link key="catalog-link" to={`/${label}`} className="lp-see-more" aria-label={`See more ${label}`}>
+        <ArrowUpRight size={28} aria-hidden="true" />
+        <span>See more</span>
+      </Link>
+    );
+  }
+  return <HomeRail label={label} className="lp-product-grid">{cards}</HomeRail>;
+}
+
 export default function Home() {
   const { products, loading } = useCatalog();
   const [tab, setTab] = useState("All phones");
+  const [desktop, setDesktop] = useState(() => matchMedia(desktopQuery).matches);
+  useEffect(() => {
+    const media = matchMedia(desktopQuery);
+    const update = () => setDesktop(media.matches);
+    media.addEventListener("change", update);
+    update();
+    return () => media.removeEventListener("change", update);
+  }, []);
   useDocumentMeta(
     "Laaba Phones | New & pre-owned phones in Gampaha",
     "Find your next new or pre-owned phone at Laaba Phones, Gampaha. Compare devices, explore customer reviews and talk to our team.",
@@ -34,13 +60,16 @@ export default function Home() {
     () => products.filter((p) => p.category === "Mobile"),
     [products],
   );
-  const accessory =
-    products.find(
-      (p) =>
-        p.category === "Accessories" &&
-        p.Image_URL1 &&
-        /ear|head|audio/i.test(p.Product_Name),
-    ) || products.find((p) => p.category === "Accessories" && p.Image_URL1);
+  const accessories = useMemo(
+    () => products.filter((p) => p.category === "Accessories"),
+    [products],
+  );
+  const accessory = accessories.find((p) => p.Image_URL1 && /ear|head|audio/i.test(p.Product_Name))
+    || accessories.find((p) => p.Image_URL1);
+  const budgetPhones = useMemo(() => phones.filter((p) => isUsed(p) && p.Image_URL1)
+    .map((product) => ({ product, price: getPricing(product).current }))
+    .filter(({ price }) => price > 0)
+    .sort((a, b) => b.price - a.price), [phones]);
   const selection = phones
     .filter((p) =>
       tab === "All phones"
@@ -50,8 +79,7 @@ export default function Home() {
           : tab === "Brand new"
             ? conditionGroup(p.Condition) === "new"
             : p.Brand?.toLowerCase() === tab.toLowerCase(),
-    )
-    .slice(0, 4);
+    );
   return (
     <main className="lp-home">
       <HeroSlideshow />
@@ -77,22 +105,26 @@ export default function Home() {
           <span className="lp-kicker">A LITTLE LESS TO SPEND</span>
           <h2>Find your fit.</h2>
         </div>
-        <div>
+        <HomeRail label="budget cards" className="lp-budget-track">
           {[
             [75000, "75,000"],
             [125000, "125,000"],
             [200000, "200,000"],
-          ].map(([value, label]) => (
-            <Link
-              key={value}
-              to={`/phones?condition=preowned&max=${value}&sort=price-low`}
-            >
-              <small>PRE-OWNED UNDER</small>
-              <strong>LKR {label}</strong>
-              <ArrowUpRight size={19} />
-            </Link>
-          ))}
-        </div>
+          ].map(([value, label]) => {
+            const phone = budgetPhones.find(({ price }) => price <= value)?.product;
+            return (
+              <Link
+                key={value}
+                to={`/phones?condition=preowned&max=${value}&sort=price-low`}
+              >
+                {phone && <SmartImage src={phone.Image_URL1} alternatives={phone.images} imageWidth={160} alt="" />}
+                <small>PRE-OWNED UNDER</small>
+                <strong>LKR {label}</strong>
+                <ArrowUpRight size={19} />
+              </Link>
+            );
+          })}
+        </HomeRail>
       </section>
       <section className="lp-picks shell" id="collection">
         <div className="lp-section-heading">
@@ -124,13 +156,9 @@ export default function Home() {
           ))}
         </div>
         {loading && !products.length ? (
-          <ProductSkeletons count={4} className="lp-product-grid" />
+          <ProductSkeletons count={desktop ? 4 : 8} className="lp-product-grid" />
         ) : (
-          <div className="lp-product-grid">
-            {selection.map((p) => (
-              <ProductCard product={p} key={p.Product_ID} />
-            ))}
-          </div>
+          <HomeProductRail key={tab} label="phones" items={selection} desktop={desktop} />
         )}
         {!selection.length && !loading && (
           <div className="lp-empty">
@@ -182,6 +210,15 @@ export default function Home() {
             alt={accessory?.Product_Name || "Explore accessories"}
           />
         </Link>
+        {(loading || accessories.length > 0) && (
+          <div className="lp-accessory-picks" role="region" aria-label="Featured accessories">
+            {loading && !products.length ? (
+              <ProductSkeletons count={desktop ? 4 : 8} className="lp-product-grid" />
+            ) : (
+              <HomeProductRail label="accessories" items={accessories} desktop={desktop} />
+            )}
+          </div>
+        )}
       </section>
       <section className="lp-why" id="why-laaba">
         <div className="shell">
@@ -277,6 +314,16 @@ export default function Home() {
       <section className="lp-faq shell">
         <span className="lp-kicker">BEFORE YOUR NEXT UPGRADE</span>
         <h2>A few good questions.</h2>
+        <article className="lp-warranty">
+          <span className="lp-warranty-icon"><ShieldCheck size={30} aria-hidden="true" /></span>
+          <div>
+            <h3>What warranty comes with my phone?</h3>
+            <p>Coverage and duration vary by device. Check the warranty on the product listing, or send us the model you have in mind.</p>
+            <a className="lp-text-link" href={`https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent("Hi Laaba Phones! Could you confirm the warranty period and what it covers for the phone I'm considering?")}`}>
+              Ask about warranty <ArrowUpRight size={16} />
+            </a>
+          </div>
+        </article>
         {[
           [
             "Can I see the exact phone before buying?",
@@ -285,10 +332,6 @@ export default function Home() {
           [
             "How do I check battery health and condition?",
             "Ask our team for the battery health, repair history and condition of the specific device. These vary between pre-owned phones, even when the model is the same.",
-          ],
-          [
-            "What warranty comes with a pre-owned phone?",
-            "Warranty varies by device. Check the product listing and confirm the duration and coverage with our team before paying.",
           ],
           [
             "How do I place an order?",
@@ -304,6 +347,7 @@ export default function Home() {
           </details>
         ))}
       </section>
+      <HappyCustomers />
     </main>
   );
 }

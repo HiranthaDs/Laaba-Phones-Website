@@ -43,6 +43,12 @@ Prices, product availability and variants remain connected to the existing catal
 
 The original backend authentication remains in place. This work does not deploy or modify the shared Apps Script or write to the Google Sheet.
 
+## Happy customers gallery
+
+The homepage embeds `customer-gallery.html`. Each slide links to its photo in the public Facebook post. The gallery uses Facebook image URLs while they are valid and serves a local WebP copy if a URL expires or fails.
+
+To refresh the album after the Page adds or removes photos, run `npm run sync:customer-photos` with Chrome installed, then rebuild. The sync checks the photo count against the original post before replacing the manifest.
+
 ## Customer reviews
 
 `src/data/reviews.json` contains 28 supplied review entries, including multiple different entries from a few authors. The short Hirantha Dias review and an exact duplicate were removed at the client?s request. Wording, spelling, emoji and translated text are retained. Google interface controls are omitted; truncated entries link to the business's Google Maps listing.

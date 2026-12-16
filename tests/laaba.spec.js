@@ -528,12 +528,18 @@ test("catalog loading uses product-shaped placeholders and iPhone promotion uses
   const catalogGate = new Promise((resolve) => { releaseCatalog = resolve; });
   await page.route("https://script.google.com/macros/s/**/exec*", async (route) => {
     await catalogGate;
-    await route.fulfill({ json: { ok: true, products, sheet: "Products" } });
+    const phones = Array.from({ length: 26 }, (_, i) => ({
+      ...products[0], Product_ID: `phone-${i}`, Product_Name: `Phone ${i}`,
+    }));
+    const accessories = Array.from({ length: 19 }, (_, i) => ({
+      ...products[0], Product_ID: `case-${i}`, Product_Name: `Phone case ${i}`, Product_Type: "Accessories",
+    }));
+    await route.fulfill({ json: { ok: true, products: [...phones, ...accessories], sheet: "Products" } });
   });
   await page.goto("/", { waitUntil: "domcontentloaded" });
   try {
-    await expect(page.locator(".lp-product-grid .product-skeleton")).toHaveCount(4);
-    await expect(page.locator(".lp-product-grid .product-skeleton__actions")).toHaveCount(4);
+    await expect(page.locator(".lp-product-grid .product-skeleton")).toHaveCount(8);
+    await expect(page.locator(".lp-product-grid .product-skeleton__actions")).toHaveCount(8);
   } finally {
     releaseCatalog();
   }
@@ -544,12 +550,77 @@ test("catalog loading uses product-shaped placeholders and iPhone promotion uses
   );
   expect(desktopCards).toHaveLength(2);
   expect(desktopCards[0]).toBe(desktopCards[1]);
+  for (const label of ["phones", "accessories"]) {
+    const track = page.getByRole("region", { name: label, exact: true });
+    await expect(track.locator(".product-card")).toHaveCount(14);
+    await expect(track.locator(":scope > :last-child")).toHaveAccessibleName(`See more ${label}`);
+    const visibleRows = await track.evaluate(node => {
+      const bounds = node.getBoundingClientRect();
+      const rows = {};
+      for (const card of node.children) {
+        const rect = card.getBoundingClientRect();
+        if (rect.left >= bounds.left - 1 && rect.right <= bounds.right + 1) rows[rect.top] = (rows[rect.top] || 0) + 1;
+      }
+      return Object.values(rows);
+    });
+    expect(visibleRows).toEqual([4]);
+    await page.getByRole("button", {name: `Next ${label}`, exact: true}).click();
+    await expect.poll(() => track.evaluate(node => node.scrollLeft)).toBeGreaterThan(0);
+  }
   await page.setViewportSize({ width: 390, height: 844 });
+  for (const [label, count] of [["phones", 26], ["accessories", 19]]) {
+    const track = page.getByRole("region", { name: label, exact: true });
+    await expect(track.locator(".product-card")).toHaveCount(count);
+    await expect(track.getByRole("link", { name: `See more ${label}` })).toHaveCount(0);
+    expect(await track.evaluate(el => getComputedStyle(el).gridTemplateRows.split(" ").length)).toBe(2);
+  }
   const mobileCards = await page.locator(".lp-collections > a").evaluateAll((cards) =>
     cards.map((card) => card.getBoundingClientRect().y),
   );
   expect(mobileCards[1]).toBeGreaterThan(mobileCards[0]);
-  await expect(page.locator(".lp-product-grid .product-card")).toHaveCount(4);
+  await expect(page.locator(".lp-accessory-picks .product-card").first()).toBeVisible();
+  const budgets = await page.locator(".lp-budget a").evaluateAll(nodes => nodes.map(node => node.offsetTop));
+  expect(new Set(budgets).size).toBe(1);
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  for (const label of ["phones", "accessories"]) {
+    await page.getByRole("link", { name: `See more ${label}`, exact: true }).click();
+    await expect(page).toHaveURL(new RegExp(`/${label}$`));
+    await expect(page.locator(".catalog-results .product-card").first()).toBeVisible();
+    await page.goBack();
+  }
+});
+
+test("customer gallery shows multiple photos, advances automatically and reaches the last photo", async ({ page }) => {
+  await page.route("https://*.fbcdn.net/**", route => route.abort());
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+  const iframe = page.locator('iframe[title="Happy customers photo slideshow"]');
+  await iframe.scrollIntoViewIfNeeded();
+  const gallery = iframe.contentFrame();
+  const track = gallery.getByRole("region", { name: "customer photos" });
+  const photos = track.locator("img");
+  await photos.first().waitFor();
+  expect(await photos.count()).toBeGreaterThanOrEqual(80);
+  await expect.poll(() => photos.first().evaluate(img => img.naturalWidth)).toBeGreaterThan(0);
+  async function visibleCount() {
+    return track.evaluate(node => {
+      const bounds = node.getBoundingClientRect();
+      return [...node.children].filter(card => {
+        const rect = card.getBoundingClientRect();
+        return rect.left >= bounds.left - 1 && rect.right <= bounds.right + 1;
+      }).length;
+    });
+  }
+  await expect.poll(visibleCount).toBe(4);
+  await expect.poll(() => track.evaluate(node => node.scrollLeft), { timeout: 12_000 }).toBeGreaterThan(0);
+  await gallery.getByRole("button", { name: "Pause customer photos" }).click();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await track.evaluate(node => node.scrollTo({left: 0, behavior: "instant"}));
+  await expect.poll(visibleCount).toBe(2);
+  await gallery.getByRole("button", { name: "Previous customer photos" }).click();
+  await expect.poll(() => track.evaluate(node => node.scrollWidth - node.clientWidth - node.scrollLeft)).toBeLessThan(2);
+  await expect.poll(() => photos.last().evaluate(img => img.naturalWidth)).toBeGreaterThan(0);
+  await page.getByText("View original Facebook post").click();
+  await expect(page.locator(".lp-customer-embed iframe")).toHaveAttribute("src", /facebook\.com\/plugins\/post/);
 });
 
 test("published Google Sheet JSON preserves new and used conditions and prices", async ({

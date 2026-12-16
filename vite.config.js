@@ -14,6 +14,7 @@ export default defineConfig({
     rollupOptions: {
       input: {
         storefront: resolve(process.cwd(), 'index.html'),
+        customerGallery: resolve(process.cwd(), 'customer-gallery.html'),
         admin: resolve(process.cwd(), 'admin-key.html'),
       },
     },

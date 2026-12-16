@@ -74,11 +74,10 @@
   .lp-section-heading > p, .lp-trust-grid p, .lp-visit > div > p, .lp-faq details p, .lp-about p { font-size: 14px; line-height: 1.65; }
   .lp-text-link, .lp-button, .lp-tabs button, .lp-faq summary { font-size: 14px; }
   .lp-tabs button { min-height: 44px; }
-  .lp-budget > div:last-child { grid-template-columns: 1fr; }
-  .lp-budget a { flex-direction: row; align-items: center; justify-content: space-between; min-height: 58px; padding: 12px 16px; }
+  .lp-budget-track { grid-template-columns: repeat(3, minmax(142px, 1fr)); overflow-x: auto; scroll-snap-type: x proximity; padding-bottom: 5px; }
+  .lp-budget a { scroll-snap-align: start; padding: 12px; }
   .lp-budget small { font-size: 10px; }
   .lp-budget strong { font-size: 17px; }
-  .lp-budget svg { align-self: center; }
   .laaba-app .retail-product-card .product-meta, .laaba-app .retail-product-card .product-condition, .laaba-app .retail-product-card .product-stock { font-size: 11px; }
   .laaba-app .retail-product-card .product-info h3 { font-size: 14px; line-height: 1.35; }
   .laaba-app .retail-product-card .price-line strong { font-size: 17px; }
@@ -94,7 +93,8 @@
   .laaba-chat-trigger > span { width: 40px; height: 40px; }
 }
 @media (max-width: 360px) {
-  .lp-product-grid, .catalog-results .product-grid { gap: 8px; }
+  .lp-product-grid { --rail-gap: 8px; }
+  .catalog-results .product-grid { gap: 8px; }
   .laaba-chat-trigger b { display: none; }
   .laaba-chat-trigger { padding-right: 10px; }
 }

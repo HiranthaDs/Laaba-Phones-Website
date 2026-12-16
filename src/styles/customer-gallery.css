@@ -1,0 +1,35 @@
+* { box-sizing: border-box; }
+html, body, #gallery { margin: 0; height: 100%; }
+body { color: #25271f; font: 14px Inter, Arial, sans-serif; }
+.lp-rail { height: 100%; display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 10px; }
+.customer-photo-track {
+  --gap: 14px;
+  --columns: 4;
+  min-width: 0;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: calc((100% + var(--gap)) / var(--columns) - var(--gap));
+  gap: var(--gap);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+}
+.customer-photo-track a {
+  display: block;
+  min-height: 0;
+  overflow: hidden;
+  scroll-snap-align: start;
+  border-radius: 10px;
+  background: #25271f;
+}
+.customer-photo-track img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.customer-photo-track a:focus-visible { outline: 3px solid #e4f367; outline-offset: -3px; }
+.lp-rail-controls { display: flex; justify-content: flex-end; gap: 6px; }
+.lp-rail-controls button {
+  display: grid; place-items: center; width: 44px; height: 44px;
+  border: 1px solid #cbd0bc; background: white; border-radius: 50%; cursor: pointer;
+}
+.lp-rail-controls button:hover { background: #e4f367; }
+@media (max-width: 900px) { .customer-photo-track { --columns: 3; } }
+@media (max-width: 600px) { .customer-photo-track { --columns: 2; --gap: 8px; } }

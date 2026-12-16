@@ -1,9 +1,10 @@
 {
   "name": "laaba-phones-storefront",
   "private": true,
-  "version": "2.0.1",
+  "version": "2.0.2",
   "type": "module",
   "scripts": {
+    "sync:customer-photos": "node scripts/sync-customer-photos.mjs",
     "dev": "vite",
     "build": "vite build && node scripts/build-laaba-seo.mjs",
     "preview": "vite preview",
