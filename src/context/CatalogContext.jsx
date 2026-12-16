@@ -4,12 +4,20 @@ import { fetchCatalog, normalizeProductRecord, readCatalogCache } from '../lib/c
 
 const CatalogContext = createContext(null);
 
+function readBootstrap() {
+  try {
+    const data = JSON.parse(document.getElementById('catalog-bootstrap')?.textContent || 'null');
+    return Array.isArray(data?.products) && data.products.length ? data : null;
+  } catch { return null; }
+}
+
 export function CatalogProvider({ children }) {
-  const [products, setProducts] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [bootstrap] = useState(readBootstrap);
+  const [products, setProducts] = useState(() => bootstrap?.products || []);
+  const [loading, setLoading] = useState(!bootstrap);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
-  const [source, setSource] = useState('live');
+  const [source, setSource] = useState(bootstrap ? 'build-snapshot' : 'live');
   const controllerRef = useRef(null);
   const mountedRef = useRef(false);
 
@@ -54,33 +62,52 @@ export function CatalogProvider({ children }) {
   useEffect(() => {
     mountedRef.current = true;
     let active = true;
+    const snapshotController = new AbortController();
     let liveSucceeded = false;
     let liveFinished = false;
-    const liveRequest = load().then((succeeded) => {
+    const liveRequest = load({ background: Boolean(bootstrap) }).then((succeeded) => {
       liveSucceeded = succeeded;
       return succeeded;
     }).finally(() => {
       liveFinished = true;
     });
     (async () => {
+      let newestSnapshotAt = Date.parse(bootstrap?.fetchedAt) || 0;
       const cached = await readCatalogCache();
       if (!active || liveSucceeded) return;
-      if (cached?.products?.length) {
+      if (cached?.products?.length && (!bootstrap || Number(cached.savedAt) > Date.parse(bootstrap.fetchedAt))) {
         const isFresh = Date.now() - Number(cached.savedAt || 0) <= CONFIG.cacheMaxAge;
         setProducts(cached.products);
         setSource(isFresh ? 'cache' : 'stale-cache');
         setLoading(false);
         setRefreshing(!liveFinished);
+        newestSnapshotAt = Number(cached.savedAt) || 0;
+      }
+      // Direct product pages only embed their own item. Load the complete local
+      // snapshot so navigation and search still work if both Google sources fail.
+      if (import.meta.env.PROD) {
+        try {
+          const response = await fetch('/catalog-snapshot.json', { signal: snapshotController.signal });
+          if (!response.ok) throw new Error('Catalogue snapshot unavailable');
+          const snapshot = await response.json();
+          if (active && !liveSucceeded && Array.isArray(snapshot.products) && snapshot.products.length && Date.parse(snapshot.fetchedAt) >= newestSnapshotAt) {
+            setProducts(snapshot.products);
+            setSource('build-snapshot');
+            setLoading(false);
+            setRefreshing(!liveFinished);
+          }
+        } catch { /* Live API and browser cache remain the other catalogue sources. */ }
       }
       await liveRequest;
     })();
     return () => {
       active = false;
+      snapshotController.abort();
       mountedRef.current = false;
       controllerRef.current?.abort();
       controllerRef.current = null;
     };
-  }, [load]);
+  }, [load, bootstrap]);
 
   const productMap = useMemo(() => new Map(products.map((product) => [product.Product_ID, product])), [products]);
   const categories = useMemo(() => ['All', ...new Set(products.map((product) => product.category).filter(Boolean))], [products]);

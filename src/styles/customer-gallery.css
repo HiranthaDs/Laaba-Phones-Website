@@ -22,6 +22,16 @@
   line-height: 1.1;
   letter-spacing: -.04em;
 }
+.customer-slides { display: grid; grid-template-columns: repeat(var(--customer-columns), minmax(0, 1fr)); gap: clamp(8px, 1.5vw, 20px); touch-action: pan-y; }
+.customer-slide { display: block; aspect-ratio: 3 / 4; overflow: hidden; border-radius: 10px; background: #e1e4d9; }
+.customer-slide img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.customer-slide-controls { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; }
+.customer-slide-controls p { margin: 0; font-size: 13px; color: #536050; }
+.customer-slide-controls > div { display: flex; gap: 8px; }
+.customer-slide-controls button { display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid #bac2b3; border-radius: 50%; color: #25271f; background: transparent; cursor: pointer; }
+.customer-slide-controls button:hover { background: #e4f367; }
+.customer-slideshow :focus-visible { outline: 2px solid #506b36; outline-offset: 3px; }
+@media (max-width: 480px) { .customer-slide-controls p span { display: block; margin-top: 4px; } }
 @media (max-width: 760px) {
   .customer-photo-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

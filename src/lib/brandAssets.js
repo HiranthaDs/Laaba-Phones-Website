@@ -1,4 +1,4 @@
-import { brandSlug, canonicalBrand } from './brands';
+import { brandSlug, canonicalBrand } from './brands.js';
 
 // Logo originals supplied with this project are preserved outside build output.
 const ASSET_FILES = {

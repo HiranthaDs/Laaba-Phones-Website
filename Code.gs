@@ -441,3 +441,39 @@ function safeCell_(value) {
 function json_(payload) {
   return ContentService.createTextOutput(JSON.stringify(payload)).setMimeType(ContentService.MimeType.JSON);
 }
+
+/** Optional: keep generated product HTML in sync with edits made in Sheets or Admin.
+ * Set SEO_DEPLOY_HOOK_URL in Script Properties (never in VITE_ variables), then
+ * run setupSeoRefresh once. This installs a check every 15 minutes.
+ */
+function setupSeoRefresh() {
+  var properties = PropertiesService.getScriptProperties();
+  if (!/^https:\/\//.test(properties.getProperty('SEO_DEPLOY_HOOK_URL') || '')) {
+    throw new Error('Set a private HTTPS SEO_DEPLOY_HOOK_URL in Script Properties first.');
+  }
+  ScriptApp.getProjectTriggers().forEach(function (trigger) {
+    if (trigger.getHandlerFunction() === 'refreshSeoIfCatalogChanged') ScriptApp.deleteTrigger(trigger);
+  });
+  ScriptApp.newTrigger('refreshSeoIfCatalogChanged').timeBased().everyMinutes(15).create();
+  refreshSeoIfCatalogChanged();
+}
+
+function refreshSeoIfCatalogChanged() {
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(1000)) return;
+  try {
+    var properties = PropertiesService.getScriptProperties();
+    var hook = properties.getProperty('SEO_DEPLOY_HOOK_URL');
+    if (!hook) return;
+    var digest = hash_(JSON.stringify(publicCatalog_().products));
+    var lastBuild = Number(properties.getProperty('SEO_LAST_BUILD_AT') || 0);
+    if (digest === properties.getProperty('SEO_CATALOG_HASH') && Date.now() - lastBuild < 86400000) return;
+    var response = UrlFetchApp.fetch(hook, { method: 'post', muteHttpExceptions: true });
+    var status = response.getResponseCode();
+    if (status < 200 || status >= 300) throw new Error('SEO deploy hook returned HTTP ' + status);
+    properties.setProperty('SEO_CATALOG_HASH', digest);
+    properties.setProperty('SEO_LAST_BUILD_AT', String(Date.now()));
+  } finally {
+    lock.releaseLock();
+  }
+}

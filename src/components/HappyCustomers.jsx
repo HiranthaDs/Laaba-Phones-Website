@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowUpRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import { customerEmbed } from "../lib/customerPost";
-import CustomerPhotoGrid from "./CustomerPhotoGrid";
+import CustomerSlideshow from "./CustomerSlideshow";
 
 function CustomerPostEmbed() {
   const container = useRef(null);
@@ -33,7 +33,7 @@ export default function HappyCustomers() {
             See all customer photos <ArrowUpRight size={17} />
           </Link>
         </div>
-        <CustomerPhotoGrid limit={4} />
+        <CustomerSlideshow />
         <details className="lp-original-post" onToggle={(event) => setShowPost(event.currentTarget.open)}>
           <summary>View original Facebook post</summary>
           {showPost && <CustomerPostEmbed />}

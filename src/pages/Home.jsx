@@ -21,7 +21,10 @@ import HomeRail from "../components/HomeRail";
 import { getPricing } from "../lib/catalog";
 import { conditionGroup } from "../lib/condition";
 import { CONFIG } from "../config";
-import { storeSchema } from "../lib/seo";
+import { faqSchema, storeSchema, websiteSchemas } from "../lib/seo";
+import { homeTitle, homeDescription, localCollections, localQuestions } from "../data/localSeo";
+import { guides } from "../data/buyingGuides";
+import { GuideCards } from "./BuyingGuides";
 const isUsed = (p) => conditionGroup(p.Condition) === "preowned";
 const desktopQuery = "(min-width: 1024px)";
 
@@ -54,9 +57,9 @@ export default function Home() {
     return () => media.removeEventListener("change", update);
   }, []);
   useDocumentMeta(
-    "Laaba Phones | New & pre-owned phones in Gampaha",
-    "Find your next new or pre-owned phone at Laaba Phones, Gampaha. Compare devices, explore customer reviews and talk to our team.",
-    { canonical: "/", structuredData: [storeSchema(CONFIG.stores[0])] },
+    homeTitle,
+    homeDescription,
+    { canonical: "/", structuredData: [...websiteSchemas(), storeSchema(CONFIG.stores[0]), faqSchema(localQuestions)] },
   );
   const phones = useMemo(
     () => products.filter((p) => p.category === "Mobile"),
@@ -85,6 +88,11 @@ export default function Home() {
   return (
     <main className="lp-home">
       <HeroSlideshow />
+      <section className="home-local-intro shell">
+        <h1>Laaba Phones, Gampaha.</h1>
+        <p>Find your next iPhone, Google Pixel or everyday upgrade. Compare new and pre-owned phones, then visit our Gampaha team.</p>
+        <div>{localCollections.map(collection => <Link className="lp-text-link" key={collection.slug} to={`/${collection.slug}`}>{collection.title} <ArrowUpRight size={16} /></Link>)}</div>
+      </section>
       <section className="lp-brand-strip shell" aria-label="Browse brands">
         <span>
           YOUR FAVOURITES.
@@ -240,7 +248,7 @@ export default function Home() {
             Visit us in Gampaha. Take a closer look, ask every question, and
             find the phone that feels right.
           </p>
-          <Link className="lp-button dark" to="/about">
+          <Link className="lp-button dark" to="/stores/gampaha">
             Come say hello <ArrowUpRight size={18} />
           </Link>
         </div>
@@ -275,6 +283,7 @@ export default function Home() {
           </div>
         </article>
         {[
+          ...localQuestions,
           [
             "Can I see the exact phone before buying?",
             "Message us with the model you like and ask for photos, condition details and availability. You can also visit our Gampaha store to take a closer look.",
@@ -298,6 +307,10 @@ export default function Home() {
         ))}
       </section>
       <HappyCustomers />
+      <section className="why-blog shell">
+        <div className="lp-section-heading"><h2>Phone buying guides</h2><Link to="/blog" className="lp-text-link">All buying guides <ArrowUpRight size={17} /></Link></div>
+        <GuideCards items={guides.slice(0, 3)} />
+      </section>
     </main>
   );
 }

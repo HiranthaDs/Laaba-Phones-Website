@@ -1,7 +1,9 @@
-export const whyTitle = "Why Laaba | Phone warranties, exchanges and support in Gampaha";
+import { localBuyingGuides } from "./localBuyingGuides.js";
+
+export const whyTitle = "Why Laaba Phones | Phone warranties, exchanges and support in Gampaha";
 export const whyDescription = "Learn about Laaba Phones’ 5-year software warranty and 6-month phone-to-phone warranty, explore customer photos and plan your visit to our Gampaha store.";
 export const blogTitle = "Phone buying guides | Laaba Phones Gampaha";
-export const blogDescription = "Practical guides to inspecting a pre-owned phone, choosing storage and preparing a phone for exchange at Laaba Phones in Gampaha.";
+export const blogDescription = "Phone buying guides from Laaba Phones in Gampaha: iPhones, Google Pixel, Pixel 10 enquiries, pre-owned checks, exchanges, storage and warranty questions.";
 
 export const warranties = [
   { title: "5-year software warranty", text: "If your phone develops a software issue, contact our Gampaha team. Tell us the model, what appears on the screen and when the issue started. Keep your purchase details handy so we can check your coverage and explain the next step." },
@@ -9,6 +11,7 @@ export const warranties = [
 ];
 
 export const guides = [
+  ...localBuyingGuides,
   {
     slug: "checking-a-pre-owned-phone",
     title: "What to check on a pre-owned phone",
@@ -19,7 +22,7 @@ export const guides = [
       ["Start with the device you will take home", "Ask to see the exact unit from the listing. In Settings, read the model name and storage capacity, then compare them with the listing. Two phones can look identical from the front and have different storage, so check before comparing prices. Ask what comes with this particular unit and whether the box shown belongs to it."],
       ["Try the screen, cameras and sound", "Open a light background and a dark one to look for marks that disappear on a colourful wallpaper. Type across the full keyboard and drag an icon around the edges of the screen. Take a close-up photo, focus on something across the room and play back a short clip with sound. If you take a lot of calls, listen through both the earpiece and the loudspeaker."],
       ["Ask about the battery and repair history", "Ask the team to show the battery information that the phone makes available. A percentage is one part of the picture. Explain how long you spend on maps, video calls or games and ask what to expect from this unit. Ask whether the screen, battery or other components have been replaced and which details the seller can confirm."],
-      ["Write down what you agreed", "Before paying, check the price, included accessories and warranty terms against your purchase record. At Laaba, ask about the 5-year software warranty and the 6-month phone-to-phone warranty separately. Keep the store contact and purchase record together so you can identify the device if you need help later."],
+      ["Write down what you agreed", "Before paying, check the price, included accessories and warranty terms against your purchase record. At Laaba Phones, ask about the 5-year software warranty and the 6-month phone-to-phone warranty separately. Keep the store contact and purchase record together so you can identify the device if you need help later."],
     ],
     action: "Browse pre-owned phones", to: "/phones?condition=preowned",
   },
@@ -58,7 +61,14 @@ export function articleSchema(guide, site) {
     "@context": "https://schema.org", "@type": "BlogPosting",
     headline: guide.title, description: guide.description,
     image: `${site}/assets/seo/${guide.image}-1600.webp`,
-    author: { "@type": "Organization", name: "Laaba Phones" },
-    ...(site && { mainEntityOfPage: `${site}/blog/${guide.slug}` }),
+    "@id": `${site}/blog/${guide.slug}#article`,
+    url: `${site}/blog/${guide.slug}`,
+    inLanguage: "en-LK",
+    author: { "@type": "Organization", "@id": `${site}/#organization`, name: "Laaba Phones", url: `${site}/stores/gampaha` },
+    publisher: { "@type": "Organization", "@id": `${site}/#organization`, name: "Laaba Phones", url: site, logo: { "@type": "ImageObject", url: `${site}/laaba-logo.png` } },
+    ...(guide.datePublished && { datePublished: `${guide.datePublished}T09:00:00+05:30` }),
+    ...(guide.dateModified && { dateModified: `${guide.dateModified}T09:00:00+05:30` }),
+    ...(guide.sources && { citation: guide.sources.map(source => source.url) }),
+    mainEntityOfPage: { "@type": "WebPage", "@id": `${site}/blog/${guide.slug}` },
   };
 }

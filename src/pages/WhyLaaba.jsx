@@ -4,14 +4,14 @@ import HappyCustomers from "../components/HappyCustomers";
 import { useDocumentMeta } from "../hooks/useDocumentMeta";
 import { CONFIG } from "../config";
 import { storeSchema } from "../lib/seo";
-import { warranties, whyTitle, whyDescription } from "../data/buyingGuides";
+import { guides, warranties, whyTitle, whyDescription } from "../data/buyingGuides";
 import { GuideCards } from "./BuyingGuides";
 
 export default function WhyLaaba() {
   useDocumentMeta(whyTitle, whyDescription, { canonical: "/why-laaba", structuredData: [storeSchema(CONFIG.stores[0])] });
   return <main className="why-page">
     <header className="why-intro shell">
-      <div><h1>Why Laaba</h1><p className="why-signature">More than just phones</p>
+      <div><h1>Why Laaba Phones</h1><p className="why-signature">More than just phones</p>
         <p>Visit Laaba Phones in Gampaha to compare the exact handsets you are considering. Bring your current phone, try your shortlist in person and talk through the support that comes with your purchase.</p>
         <a className="lp-text-link" href="#warranty">Explore our warranties <ArrowUpRight size={17} /></a>
       </div>
@@ -31,9 +31,9 @@ export default function WhyLaaba() {
     </section>
     <HappyCustomers />
     <section className="why-blog shell">
-      <div className="lp-section-heading"><h2>From the Laaba blog</h2>
+      <div className="lp-section-heading"><h2>From the Laaba Phones blog</h2>
         <Link className="lp-text-link" to="/blog">All buying guides <ArrowUpRight size={17} /></Link></div>
-      <GuideCards />
+      <GuideCards items={guides.slice(0, 3)} />
     </section>
   </main>;
 }

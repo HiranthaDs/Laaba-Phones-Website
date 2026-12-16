@@ -3,7 +3,7 @@
   "compatibility_date": "2026-12-05",
   "assets": {
     "directory": "./dist",
-    "html_handling": "none",
-    "not_found_handling": "single-page-application"
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page"
   }
 }

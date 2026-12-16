@@ -2,11 +2,12 @@ import { ArrowUpRight, Phone, MapPin } from "lucide-react";
 import { Link } from "react-router-dom";
 import { CONFIG } from "../config";
 import { useDocumentMeta } from "../hooks/useDocumentMeta";
+import { storeSchema, breadcrumbSchema } from "../lib/seo";
 export default function About() {
   useDocumentMeta(
     "Visit Laaba Phones | Gampaha",
     "Visit Laaba Phones in Gampaha for pre-owned phones and personal advice. Call 077 901 9714.",
-    { canonical: "/about" },
+    { canonical: "/stores/gampaha", structuredData: [storeSchema(CONFIG.stores[0]), breadcrumbSchema([{ name: "Home", path: "/" }, { name: "Laaba Phones Gampaha", path: "/stores/gampaha" }])] },
   );
   return (
     <main className="lp-about shell">

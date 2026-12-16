@@ -11,6 +11,8 @@ import NotFound from './pages/NotFound';
 import ProductDetail from './pages/ProductDetail';
 import Brands from './pages/Brands';
 import Admin from './pages/Admin';
+import LocalCollection from './pages/LocalCollection';
+import { localCollections } from './data/localSeo';
 
 function HomeEntry() {
   const { hash } = useLocation();
@@ -31,6 +33,7 @@ export default function App() {
         <Route path="why-laaba" element={<WhyLaaba />} />
         <Route path="blog" element={<BlogIndex />} />
         <Route path="blog/:slug" element={<BlogArticle />} />
+        {localCollections.map(collection => <Route key={collection.slug} path={collection.slug} element={<LocalCollection collection={collection} />} />)}
         <Route path="happy-customers" element={<HappyCustomersGallery />} />
         <Route path="customer-gallery.html" element={<Navigate replace to="/happy-customers" />} />
         <Route path="shop" element={<Catalog />} />
@@ -42,16 +45,17 @@ export default function App() {
         <Route path="brands" element={<Brands />} />
         <Route path="brands/:brandSlug" element={<Catalog />} />
         <Route path="admin-key.html" element={<Admin />} />
+        <Route path="admin-key" element={<Admin />} />
         <Route path="admin" element={<Navigate replace to="/admin-key.html" />} />
         <Route path="admin.html" element={<Navigate replace to="/admin-key.html" />} />
         <Route path="product/:id" element={<ProductDetail />} />
         <Route path="cart" element={<Cart />} />
-        <Route path="about" element={<About />} />
+        <Route path="about" element={<Navigate replace to="/stores/gampaha" />} />
         <Route path="stores/gampaha" element={<About />} />
         <Route path="category.html" element={<Catalog />} />
         <Route path="product-details.html" element={<LegacyProductRedirect />} />
         <Route path="cart.html" element={<Cart />} />
-        <Route path="about-us.html" element={<About />} />
+        <Route path="about-us.html" element={<Navigate replace to="/stores/gampaha" />} />
         <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>

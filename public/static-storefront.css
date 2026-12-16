@@ -1,0 +1,11 @@
+.static-storefront { max-width: 1180px; margin: auto; padding: 24px; color: #25271f; font: 16px/1.7 Arial, sans-serif; }
+.static-storefront nav { display: flex; flex-wrap: wrap; gap: 12px 24px; padding-bottom: 24px; border-bottom: 1px solid #dce0d3; }
+.static-storefront a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.static-storefront h1 { font-size: clamp(30px, 5vw, 52px); line-height: 1.15; }
+.static-storefront img { max-width: 100%; height: auto; object-fit: contain; }
+.static-storefront section, .static-storefront footer { padding-block: 20px; }
+.static-storefront footer { border-top: 1px solid #dce0d3; margin-top: 32px; }
+.static-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 24px; }
+.static-cards article { padding-block: 20px; border-top: 1px solid #dce0d3; }
+.static-cards h2 { font-size: 20px; }
+.static-cards img { max-height: 280px; }

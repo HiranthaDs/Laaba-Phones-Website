@@ -1,5 +1,5 @@
-import { conditionGroup } from "./condition";
-import { CONFIG } from "../config";
+import { conditionGroup } from "./condition.js";
+import { CONFIG } from "../config.js";
 
 export const SITE_URL = CONFIG.siteUrl.replace(/\/$/, "");
 export const DEFAULT_SOCIAL_IMAGE = `${SITE_URL}/laaba-logo.png`;
@@ -85,6 +85,34 @@ export function storeSchema(store) {
     hasMap: CONFIG.reviewsUrl,
     areaServed: [store.town, "Gampaha District", "Sri Lanka"],
     currenciesAccepted: "LKR",
+    parentOrganization: { "@id": `${SITE_URL}/#organization` },
+    sameAs: ["https://www.facebook.com/labaphone", CONFIG.reviewsUrl],
+  };
+}
+
+export function websiteSchemas() {
+  return [
+    { "@context": "https://schema.org", "@type": "Organization", "@id": `${SITE_URL}/#organization`, name: CONFIG.siteName,
+      url: SITE_URL, logo: DEFAULT_SOCIAL_IMAGE, telephone: CONFIG.phoneInternational,
+      sameAs: ["https://www.facebook.com/labaphone", CONFIG.reviewsUrl] },
+    { "@context": "https://schema.org", "@type": "WebSite", "@id": `${SITE_URL}/#website`, name: CONFIG.siteName,
+      url: `${SITE_URL}/`, inLanguage: "en-LK", publisher: { "@id": `${SITE_URL}/#organization` } },
+  ];
+}
+
+export function faqSchema(questions) {
+  return { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: questions.map(([name, text]) => ({
+    "@type": "Question", name, acceptedAnswer: { "@type": "Answer", text },
+  })) };
+}
+
+export function collectionSchema(title, path, products) {
+  return { "@context": "https://schema.org", "@type": "CollectionPage", "@id": `${canonicalUrl(path)}#collection`,
+    name: title, url: canonicalUrl(path), isPartOf: { "@id": `${SITE_URL}/#website` },
+    mainEntity: { "@type": "ItemList", numberOfItems: products.length, itemListElement: products.map((product, index) => ({
+      "@type": "ListItem", position: index + 1, name: product.Product_Name,
+      url: canonicalUrl(`/product/${encodeURIComponent(product.Product_ID)}`),
+    })) },
   };
 }
 
@@ -137,4 +165,16 @@ export function productSchema(product, pricing, soldOut = false) {
     };
   }
   return schema;
+}
+
+export function productMetaTitle(product, products = []) {
+  if (product._seoTitle) return product._seoTitle;
+  const duplicate = products.some(other => other.Product_ID !== product.Product_ID && other.Product_Name === product.Product_Name);
+  const label = duplicate ? `${product.Product_Name} (${product.Condition || "Listing"}, ref ${product.Product_ID.slice(-6)})` : product.Product_Name;
+  return `${label} in Gampaha | Laaba Phones`;
+}
+
+export function initialVariantIndex(product) {
+  const index = product?.variants?.findIndex(item => item.stockQty === null || item.stockQty > 0) ?? -1;
+  return index >= 0 ? index : 0;
 }

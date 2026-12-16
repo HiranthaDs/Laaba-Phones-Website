@@ -11,3 +11,16 @@
 
 /cart
   X-Robots-Tag: noindex, follow
+
+/admin-key
+  X-Robots-Tag: noindex, nofollow, noarchive
+
+/404.html
+  X-Robots-Tag: noindex, follow
+
+/seo-manifest.json
+  X-Robots-Tag: noindex
+
+/catalog-snapshot.json
+  X-Robots-Tag: noindex
+  Cache-Control: public, max-age=0, must-revalidate

@@ -26,6 +26,8 @@ function upsertLink(rel, href, hreflang = '') {
 export function useDocumentMeta(title, description, options = {}) {
   const structuredData = JSON.stringify((options.structuredData || []).filter(Boolean));
   useEffect(() => {
+    // Preserve the initial product metadata until the catalogue has resolved.
+    if (options.pending) return;
     document.title = title;
     const canonical = canonicalUrl(options.canonical || window.location.pathname);
     const image = absoluteUrl(options.image, DEFAULT_SOCIAL_IMAGE);
@@ -61,5 +63,5 @@ export function useDocumentMeta(title, description, options = {}) {
     } else {
       existingSchema?.remove();
     }
-  }, [description, options.canonical, options.image, options.imageAlt, options.robots, options.type, structuredData, title]);
+  }, [description, options.canonical, options.image, options.imageAlt, options.pending, options.robots, options.type, structuredData, title]);
 }

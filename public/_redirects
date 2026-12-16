@@ -1,7 +1,7 @@
-/admin /admin-key.html 301
-/admin.html /admin-key.html 301
-/why-laaba /why-laaba.html 200
-/blog /blog.html 200
-/blog/:slug /blog/:slug.html 200
-/product/* /product-static/:splat.html 200
-/brands/* /brand-static/:splat.html 200
+/admin /admin-key 301
+/admin.html /admin-key 301
+/about /stores/gampaha 301
+/about-us.html /stores/gampaha 301
+/customer-gallery.html /happy-customers 301
+/cart.html /cart 301
+/category.html /shop 301

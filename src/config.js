@@ -4,9 +4,7 @@ const BUILD_ENV =
 export const CONFIG = {
   siteUrl:
     BUILD_ENV.VITE_SITE_URL ||
-    (typeof window !== "undefined"
-      ? window.location.origin
-      : "http://localhost:5173"),
+    "https://laabaphones.com",
   siteName: "Laaba Phones",
   csvUrl:
     BUILD_ENV.VITE_GOOGLE_SHEET_CSV_URL ||

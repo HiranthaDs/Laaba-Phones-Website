@@ -97,7 +97,7 @@ test("hero slides change only through manual controls", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Show slide 1: Discover Laaba Phones" })).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByRole("button", { name: /Play slideshow|Pause slideshow/ })).toHaveCount(0);
   await page.getByRole("button", { name: "Next slide" }).click();
-  await expect(page.getByRole("button", { name: "Show slide 2: The Laaba community" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: "Show slide 2: The Laaba Phones community" })).toHaveAttribute("aria-pressed", "true");
 });
 test("snow appears only during December in Sri Lanka", async ({ page }) => {
   await page.clock.setFixedTime(new Date("2026-11-30T18:29:00Z"));
@@ -239,7 +239,7 @@ test("video hero has three accessible manual slides, map directions and real inv
   await expect(page.locator("#visit-gampaha").getByRole("link", { name: "Get directions" })).toHaveAttribute("href", /google\.com\/maps/);
   await page.getByRole("button", { name: "Next slide", exact: true }).click();
   await expect(
-    page.getByRole("group", { name: "2 of 3: The Laaba community" }),
+    page.getByRole("group", { name: "2 of 3: The Laaba Phones community" }),
   ).toContainText("10,000");
   await page.getByRole("button", { name: "Next slide", exact: true }).click();
   await expect(
@@ -255,7 +255,7 @@ test("video hero has three accessible manual slides, map directions and real inv
     await page.setViewportSize({ width, height: 900 });
     for (const name of [
       "Show slide 1: Discover Laaba Phones",
-      "Show slide 2: The Laaba community",
+      "Show slide 2: The Laaba Phones community",
       "Show slide 3: Explore the collection",
     ]) {
       await page.getByRole("button", { name, exact: true }).click();
@@ -584,26 +584,59 @@ test("catalog loading uses product-shaped placeholders and iPhone promotion uses
   }
 });
 
-test("customer preview opens the full responsive photo grid", async ({ page }) => {
-  await page.goto("/", { waitUntil: "domcontentloaded" });
-  await expect(page.locator(".customer-photo-grid img")).toHaveCount(4);
+test("customer slides include the full Facebook album and preserve the original post", async ({ page }) => {
+  test.setTimeout(60_000);
+  const manifest = JSON.parse(readFileSync(new URL("../src/data/customer-photos.json", import.meta.url), "utf8"));
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await expect(page.locator(".customer-slide img")).toHaveCount(4);
   await page.getByText("View original Facebook post").click();
   await expect(page.locator(".lp-customer-embed iframe")).toHaveAttribute("src", /facebook\.com\/plugins\/post/);
   await page.getByRole("link", { name: "See all customer photos" }).click();
   await expect(page).toHaveURL(/\/happy-customers$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Happy customers");
-  const grid = page.locator(".customer-photo-grid");
-  const photos = grid.locator("img");
-  const manifest = JSON.parse(readFileSync(new URL("../src/data/customer-photos.json", import.meta.url), "utf8"));
-  await expect(photos).toHaveCount(manifest.length);
-  await photos.evaluateAll(async images => {
-    await Promise.all(images.map(image => { image.loading = "eager"; return image.decode(); }));
-  });
-  for (const [width, columns] of [[1440, 4], [390, 2]]) {
-    await page.setViewportSize({ width, height: 844 });
-    expect(await grid.evaluate(el => getComputedStyle(el).gridTemplateColumns.split(" ").length)).toBe(columns);
-    await expect(photos.first()).toHaveCSS("object-fit", "contain");
+  const seen = new Set();
+  const first = page.locator(".customer-slide").first();
+  for (let index = 0; index < manifest.length; index++) {
+    seen.add(new URL(await first.getAttribute("href")).searchParams.get("fbid"));
+    await page.getByRole("button", { name: "Next customer photo", exact: true }).click();
   }
+  expect([...seen].sort()).toEqual(manifest.map(photo => photo.id).sort());
+  await expect(first).toHaveAttribute("href", new RegExp(manifest[0].id));
+  for (const [width, columns] of [[1440, 4], [390, 2], [320, 2]]) {
+    await page.setViewportSize({ width, height: 844 });
+    await expect(page.locator(".customer-slide img")).toHaveCount(columns);
+    await page.locator(".customer-slide img").evaluateAll(images => Promise.all(images.map(image => image.decode())));
+    await expect(page.locator(".customer-slide img").first()).toHaveCSS("object-fit", "contain");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  }
+});
+
+test("customer slides autoplay on every customer page, pause, and respect reduced motion", async ({ page }) => {
+  await page.clock.install();
+  for (const path of ["/", "/why-laaba", "/happy-customers"]) {
+    await page.goto(path, { waitUntil: "domcontentloaded" });
+    const carousel = page.getByRole("region", { name: "Laaba Phones customer photos", exact: true });
+    await carousel.scrollIntoViewIfNeeded();
+    await page.mouse.move(0, 0);
+    await expect(carousel.locator(".customer-slides")).toHaveAttribute("aria-live", "off");
+    const before = await carousel.locator(".customer-slide").first().getAttribute("href");
+    await page.clock.fastForward(5000);
+    await expect(carousel.locator(".customer-slide").first()).not.toHaveAttribute("href", before);
+    await page.getByRole("button", { name: "Pause customer slideshow", exact: true }).click();
+    const paused = await carousel.locator(".customer-slide").first().getAttribute("href");
+    await page.clock.fastForward(10_000);
+    await expect(carousel.locator(".customer-slide").first()).toHaveAttribute("href", paused);
+    await page.getByRole("button", { name: "Next customer photo", exact: true }).press("ArrowLeft");
+    await expect(carousel.locator(".customer-slide").first()).not.toHaveAttribute("href", paused);
+  }
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await expect(page.getByRole("button", { name: "Play customer slideshow", exact: true })).toBeVisible();
+  const first = page.locator(".customer-slide").first();
+  const initial = await first.getAttribute("href");
+  await page.clock.fastForward(10000);
+  await expect(first).toHaveAttribute("href", initial);
 });
 
 test("phone exchange prepares the entered details and box choice for WhatsApp", async ({ page }) => {
@@ -651,27 +684,45 @@ test("exchange suggestions narrow a brand to models and support keyboard selecti
   }
 });
 
-test("Why Laaba links the warranties, customer gallery and illustrated buying guides", async ({ page }) => {
+test("Why Laaba Phones links the warranties, customer gallery and illustrated buying guides", async ({ page }) => {
   await page.goto("/");
-  const campaign = page.getByRole("region", { name: "More than just phones" });
+  const campaign = page.getByRole("region", { name: "More than just phones." });
   await campaign.scrollIntoViewIfNeeded();
-  await expect(campaign).toHaveClass(/is-revealed/);
-  await page.locator("header nav").getByRole("link", { name: "Why Laaba" }).click();
+  await expect(campaign.locator(".customer-prints")).toHaveCount(0);
+  await page.locator("header nav").getByRole("link", { name: "Why Laaba Phones" }).click();
   await expect(page.locator(".route-motto")).toHaveText("More than just phones");
   await expect(page).toHaveURL(/\/why-laaba$/);
   await expect(page.getByRole("heading", { name: "5-year software warranty" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "6-month phone-to-phone warranty" })).toBeVisible();
   await expect(page.getByRole("link", { name: "See all customer photos" })).toHaveAttribute("href", "/happy-customers");
   await page.getByRole("link", { name: "All buying guides" }).click();
-  await expect(page.locator(".guide-card img")).toHaveCount(3);
+  await expect(page.locator(".guide-card img")).toHaveCount(11);
   await page.locator(".guide-card").first().click();
-  await expect(page.locator("article h1")).toHaveText("What to check on a pre-owned phone");
+  await expect(page.locator("article h1")).toHaveText("Choosing a phone shop in Gampaha: what to compare");
   await expect(page.locator(".guide-prose section")).toHaveCount(4);
-  expect(JSON.parse(await page.locator("#page-structured-data").textContent())["@type"]).toBe("BlogPosting");
+  expect(JSON.parse(await page.locator("#page-structured-data").textContent()).some(schema => schema["@type"] === "BlogPosting")).toBe(true);
   await page.setViewportSize({ width: 320, height: 700 });
   await page.goto("/#why-laaba");
   await expect(page).toHaveURL(/\/why-laaba$/);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test("local collections show matching live products, FAQs and production canonicals", async ({ page }) => {
+  for (const [path, heading, names] of [
+    ["/google-pixel-gampaha", "Google Pixel phones in Gampaha", ["Pixel 8"]],
+    ["/iphones-gampaha", "iPhones in Gampaha", ["iPhone 14", "iPhone 16", "iPhone 13"]],
+  ]) {
+    await page.goto(path);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(heading);
+    await expect(page.locator(".local-products .product-card h3")).toHaveText(names);
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", `https://laabaphones.com${path}`);
+    const schemas = JSON.parse(await page.locator("#page-structured-data").textContent());
+    expect(schemas.find(schema => schema["@type"] === "FAQPage").mainEntity).toHaveLength(3);
+    for (const width of [320, 390, 768, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    }
+  }
 });
 
 test("published Google Sheet JSON preserves new and used conditions and prices", async ({

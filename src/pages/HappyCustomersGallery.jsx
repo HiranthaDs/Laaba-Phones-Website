@@ -1,5 +1,5 @@
 import { ArrowUpRight } from "lucide-react";
-import CustomerPhotoGrid from "../components/CustomerPhotoGrid";
+import CustomerSlideshow from "../components/CustomerSlideshow";
 import { useDocumentMeta } from "../hooks/useDocumentMeta";
 import { customerAlbum } from "../lib/customerPost";
 
@@ -14,7 +14,7 @@ export default function HappyCustomersGallery() {
             View album on Facebook <ArrowUpRight size={17} />
           </a>
         </div>
-        <CustomerPhotoGrid />
+        <CustomerSlideshow />
       </div>
     </main>
   );

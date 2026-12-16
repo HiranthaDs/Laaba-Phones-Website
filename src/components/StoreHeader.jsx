@@ -53,7 +53,7 @@ export default function StoreHeader() {
   return (
     <>
       <div className="lp-announcement">
-        <span>A smarter way to upgrade. Discover pre-owned at Laaba.</span>
+        <span>A smarter way to upgrade. Discover pre-owned at Laaba Phones.</span>
         <a href="tel:0779019714">
           Talk to us <ArrowUpRight size={13} />
         </a>
@@ -69,9 +69,9 @@ export default function StoreHeader() {
           >
             <NavLink to="/phones?condition=preowned">Pre-owned phones</NavLink>
             <NavLink to="/shop" state={{ fromHeader: true }}>Shop all</NavLink>
-            <NavLink to="/why-laaba">Why Laaba</NavLink>
+            <NavLink to="/why-laaba">Why Laaba Phones</NavLink>
             <Link to="/#reviews">Reviews</Link>
-            <NavLink to="/about">Visit us</NavLink>
+            <NavLink to="/stores/gampaha">Visit us</NavLink>
           </nav>
           <div className="lp-header-actions">
             <Link to="/shop" state={{ fromHeader: true }} aria-label="Search products">

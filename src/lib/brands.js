@@ -30,7 +30,7 @@ export function brandSlug(value) {
 }
 
 export function brandPath(value) {
-  return `/brands/${encodeURIComponent(brandSlug(value))}.html`;
+  return `/brands/${encodeURIComponent(brandSlug(value))}`;
 }
 
 export function getCatalogBrands(values) {

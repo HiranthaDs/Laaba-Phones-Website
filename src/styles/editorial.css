@@ -5,7 +5,7 @@
   font-style: normal;
   font-display: swap;
 }
-.route-motto, .more-phones h2 em, .why-signature {
+.route-motto, .why-signature {
   font-family: Whisper, cursive;
   font-weight: 400;
   font-style: normal;
@@ -18,52 +18,11 @@
   font-size: clamp(32px, 4vw, 54px);
   animation: laaba-signature var(--splash-duration) both;
 }
-.more-phones {
-  position: relative;
-  overflow: hidden;
-  isolation: isolate;
-  background: radial-gradient(ellipse at 85% 70%, #495c3c, transparent 50%), #172920;
-  color: #f7f5e8;
-  padding: clamp(46px, 7vw, 100px) 0;
-}
-.more-phones::before, .more-phones::after {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  right: -11%;
-  top: -32%;
-  width: 61%;
-  height: 155%;
-  border: 1px solid #d4deaa38;
-  border-radius: 50%;
-  transform: rotate(-30deg);
-}
-.more-phones::after { right: -5%; top: -23%; }
-.more-phones-inner { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 8%; }
-.more-phones h2 { margin: 0 0 28px; font-size: clamp(48px, 6vw, 94px); letter-spacing: -.07em; line-height: 1; font-weight: 500; }
-.more-phones h2 em { display: block; width: fit-content; padding: 0 .16em .12em 0; font-size: 1.25em; line-height: .92; letter-spacing: -.035em; color: #e4f367; }
-.customer-prints { position: relative; width: 100%; aspect-ratio: 1.8; }
-.customer-prints img {
-  --angle: -12deg;
-  position: absolute;
-  left: 2%; top: 9%;
-  width: 36%; height: auto;
-  border: clamp(3px, .5vw, 7px) solid #faf8ed;
-  border-bottom-width: clamp(10px, 1.4vw, 18px);
-  box-shadow: 0 12px 26px #0b190e58;
-  transform: rotate(var(--angle));
-}
-.customer-prints img:nth-child(2) { --angle: 3deg; top: 0; left: 32%; z-index: 1; animation-delay: 90ms; }
-.customer-prints img:nth-child(3) { --angle: 13deg; left: 62%; top: 6%; animation-delay: 180ms; }
-@media (prefers-reduced-motion: no-preference) {
-  .is-revealed .customer-prints img { animation-name: arrange-prints; animation-duration: 1.15s; animation-fill-mode: both; animation-timing-function: cubic-bezier(.2,.8,.2,1); }
-  .is-revealed h2 em { animation: reveal-handwriting 1.2s ease-out both; }
-}
-@keyframes arrange-prints {
-  from { opacity: 0; transform: translate(-10%, 16%) rotate(-4deg) scale(.92); }
-  to { opacity: 1; transform: rotate(var(--angle)); }
-}
-@keyframes reveal-handwriting { from { clip-path: inset(-10% 100% -15% -6%); } to { clip-path: inset(-10% -6% -15% -6%); } }
+.more-phones { background: #f4f5ee; color: #25271f; padding: clamp(30px, 4vw, 56px) 0; border-block: 1px solid #dce0d3; }
+.more-phones-inner { display: flex; align-items: center; justify-content: space-between; gap: 28px; }
+.more-phones h2 { margin: 0 0 12px; font-size: clamp(28px, 3vw, 42px); font-weight: 550; line-height: 1.1; letter-spacing: -.045em; }
+.more-phones p { max-width: 58ch; margin: 0; color: #536050; font-size: 15px; line-height: 1.65; }
+.more-phones .lp-text-link { flex-shrink: 0; }
 .why-intro, .why-visit, .why-blog, .editorial-index { padding-block: clamp(48px, 7vw, 96px); }
 .why-intro { display: grid; grid-template-columns: 1fr 1.1fr; align-items: center; gap: clamp(32px, 7vw, 96px); }
 .why-intro img, .guide-article > img { display: block; width: 100%; height: auto; border-radius: 16px; }
@@ -92,10 +51,21 @@
 .guide-prose h2 { font-size: clamp(25px, 3vw, 34px); line-height: 1.15; letter-spacing: -.04em; margin: 36px 0 12px; }
 .guide-prose p { margin: 0 0 20px; }
 .related-guides { margin-top: 70px; }
+.guide-byline { color: #536050; font-size: 14px !important; margin-bottom: 24px; }
+.guide-byline a, .guide-sources a { text-decoration: underline; text-underline-offset: 3px; }
+.home-local-intro { padding-block: 24px 8px; }
+.home-local-intro h1 { font-size: clamp(26px, 3vw, 38px); letter-spacing: -.04em; margin: 0 0 10px; font-weight: 550; }
+.home-local-intro p { max-width: 66ch; font-size: 15px; line-height: 1.65; color: #536050; }
+.home-local-intro > div, .local-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 28px; }
+.local-collection h1 { max-width: 22ch; }
+.local-products { margin-block: 48px; }
+.local-products .lp-product-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.local-advice { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; }
+.local-advice h2 { font-size: 24px; line-height: 1.2; }
+.local-collection .lp-faq { padding-inline: 0; }
+@media (max-width: 760px) { .local-products .lp-product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .local-advice { grid-template-columns: 1fr; gap: 12px; } }
 @media (max-width: 700px) {
   .more-phones-inner, .why-intro, .why-visit, .warranty-pair { grid-template-columns: 1fr; }
-  .more-phones-inner { gap: 32px; }
-  .customer-prints { width: min(94%, 430px); margin: 0 auto; }
-  .more-phones h2 em { display: inline-block; }
+  .more-phones-inner { flex-direction: column; align-items: flex-start; gap: 22px; }
   .why-visit h2 { margin-bottom: 0; }
 }

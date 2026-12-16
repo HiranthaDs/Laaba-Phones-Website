@@ -46,7 +46,9 @@ async function fetchApiCatalog() {
   const payload = await response.json();
   const rows = Array.isArray(payload?.products) ? payload.products : Array.isArray(payload) ? payload : [];
   if (!rows.length) throw new Error('catalog API returned no products');
-  return normalizeRows(rows);
+  const products = normalizeRows(rows);
+  if (!products.length) throw new Error('catalog API contained no visible products');
+  return products;
 }
 
 async function fetchCsvCatalog() {
@@ -60,26 +62,26 @@ async function fetchCsvCatalog() {
   return products;
 }
 
-export async function loadBuildCatalog({ allowCache = true } = {}) {
+export async function loadBuildCatalog({ allowCache = false } = {}) {
   const errors = [];
   try {
     const products = await fetchApiCatalog();
-    return { products, source: 'Apps Script catalog API' };
+    return { products, source: 'Apps Script catalog API', fetchedAt: new Date().toISOString() };
   } catch (error) {
     errors.push(error.message);
   }
   try {
     const products = await fetchCsvCatalog();
-    return { products, source: 'published Google Sheet CSV' };
+    return { products, source: 'published Google Sheet CSV', fetchedAt: new Date().toISOString() };
   } catch (error) {
     errors.push(error.message);
   }
   if (allowCache) {
     try {
       const cached = JSON.parse(await readFile(CACHE_PATH, 'utf8'));
-      if (Array.isArray(cached?.products) && cached.products.length) {
+      if (Array.isArray(cached?.products) && cached.products.length && Date.now() - Date.parse(cached.fetchedAt) < 86_400_000) {
         console.warn(`Catalog SEO: live sources failed; reusing the last successful build (${errors.join('; ')}).`);
-        return { products: cached.products, source: `${cached.source || 'catalog'} cache` };
+        return { products: cached.products, fetchedAt: cached.fetchedAt, source: `${cached.source || 'catalog'} cache` };
       }
     } catch {
       // A missing cache is expected on the first build.

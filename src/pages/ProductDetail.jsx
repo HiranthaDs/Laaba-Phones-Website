@@ -25,7 +25,7 @@ import { useCatalog } from "../context/CatalogContext";
 import { canonicalBrand, brandPath } from "../lib/brands";
 import { formatPrice, getPricing } from "../lib/catalog";
 import { useDocumentMeta } from "../hooks/useDocumentMeta";
-import { breadcrumbSchema, categoryPath, productSchema } from "../lib/seo";
+import { breadcrumbSchema, categoryPath, initialVariantIndex, productMetaTitle, productSchema } from "../lib/seo";
 import { conditionGroup } from "../lib/condition";
 import WhatsAppIcon from "../components/WhatsAppIcon";
 
@@ -35,11 +35,11 @@ const variantLabel = (variant) =>
 
 export default function ProductDetail() {
   const { id } = useParams();
-  const { productMap, products, loading, error, retry } = useCatalog();
+  const { productMap, products, loading, refreshing, error, retry } = useCatalog();
   const { addItem } = useCart();
   const navigate = useNavigate();
   const product = productMap.get(id);
-  const [selectedVariantIndex, setSelectedVariantIndex] = useState(0);
+  const [selectedVariantIndex, setSelectedVariantIndex] = useState(() => initialVariantIndex(product));
   const [activeImage, setActiveImage] = useState(0);
   const [added, setAdded] = useState(false);
   const variant = product?.variants?.[selectedVariantIndex] || null;
@@ -57,13 +57,12 @@ export default function ProductDetail() {
       : "View product price, variants and availability at Laaba Phones.");
   useDocumentMeta(
     product
-      ? `${product.Product_Name} Price in Sri Lanka | Laaba Phones`
+      ? productMetaTitle(product, products)
       : "Product | Laaba Phones",
     seoDescription,
     {
-      canonical: product
-        ? `/product/${encodeURIComponent(product.Product_ID)}`
-        : "/shop",
+      canonical: `/product/${encodeURIComponent(id)}`,
+      pending: !product && (loading || refreshing || Boolean(error)),
       image: product?.images?.[0] || product?.Image_URL1,
       imageAlt: product?.Product_Name,
       type: product ? "product" : "website",
@@ -88,11 +87,7 @@ export default function ProductDetail() {
   );
 
   useEffect(() => {
-    const firstAvailable =
-      product?.variants?.findIndex(
-        (item) => item.stockQty === null || item.stockQty > 0,
-      ) ?? -1;
-    setSelectedVariantIndex(firstAvailable >= 0 ? firstAvailable : 0);
+    setSelectedVariantIndex(initialVariantIndex(product));
     setActiveImage(0);
     setAdded(false);
   }, [id, product]);
@@ -115,7 +110,7 @@ export default function ProductDetail() {
       .slice(0, 4);
   }, [product, products]);
 
-  if (loading && !product)
+  if ((loading || refreshing) && !product)
     return (
       <main className="detail-page shell">
         <div className="page-heading">

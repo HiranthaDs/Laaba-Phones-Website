@@ -1,4 +1,3 @@
 User-agent: *
 Allow: /
-Disallow: /admin
-Disallow: /cart
+Sitemap: https://laabaphones.com/sitemap.xml

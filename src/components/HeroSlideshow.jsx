@@ -18,7 +18,7 @@ import "../styles/hero-slideshow.css";
 
 const slides = [
   "Discover Laaba Phones",
-  "The Laaba community",
+  "The Laaba Phones community",
   "Explore the collection",
 ];
 
@@ -97,14 +97,14 @@ export default function HeroSlideshow() {
             className="atlas-slide"
             role="group"
             aria-roledescription="slide"
-            aria-label="2 of 3: The Laaba community"
+            aria-label="2 of 3: The Laaba Phones community"
           >
             <div className="atlas-heading">
-              <h1>
+              <h2>
                 Great phones.
                 <br />
                 <span>Even better company.</span>
-              </h1>
+              </h2>
               <div>
                 <p>
                   Join more than 10,000 customers who have made Laaba Phones
@@ -200,11 +200,11 @@ export default function HeroSlideshow() {
             aria-label="3 of 3: Explore the collection"
           >
             <div className="atlas-heading">
-              <h1>
+              <h2>
                 A new chapter.
                 <br />
                 <span>A phone to match.</span>
-              </h1>
+              </h2>
               <div>
                 <p>
                   Explore our current collection. Compare the details, find your

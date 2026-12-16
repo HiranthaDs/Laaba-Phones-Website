@@ -3,42 +3,29 @@
   publish = "dist"
 
 [build.environment]
-  NODE_VERSION = "20"
+  NODE_VERSION = "22"
 
 [build.processing]
   skip_processing = false
 
 [build.processing.html]
-  pretty_urls = false
+  pretty_urls = true
 
 [[redirects]]
   from = "/admin"
-  to = "/admin-key.html"
+  to = "/admin-key"
   status = 301
 
 [[redirects]]
   from = "/admin.html"
-  to = "/admin-key.html"
+  to = "/admin-key"
   status = 301
 
-# Google and direct visitors receive build-time HTML generated from the same
-# Sheet data used by the React catalogue. Client-side navigation remains fast.
-[[redirects]]
-  from = "/product/*"
-  to = "/product-static/:splat.html"
-  status = 200
-
-[[redirects]]
-  from = "/brands/*"
-  to = "/brand-static/:splat.html"
-  status = 200
-
-# Static files such as robots.txt, sitemap.xml and generated SEO pages are
-# served before this SPA fallback.
+# Every public route has generated HTML. Missing routes return a real 404.
 [[redirects]]
   from = "/*"
-  to = "/index.html"
-  status = 200
+  to = "/404.html"
+  status = 404
 
 [[headers]]
   for = "/*"
@@ -54,6 +41,11 @@
 
 [[headers]]
   for = "/admin-key.html"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow, noarchive"
+
+[[headers]]
+  for = "/admin-key"
   [headers.values]
     X-Robots-Tag = "noindex, nofollow, noarchive"
 

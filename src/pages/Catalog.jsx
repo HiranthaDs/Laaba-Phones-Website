@@ -14,7 +14,7 @@ import { ProductGrid, ProductSkeletons } from "../components/ProductGrid";
 import { useCatalog } from "../context/CatalogContext";
 import { useBrands } from "../context/BrandContext";
 import { formatPrice, getPricing, lower } from "../lib/catalog";
-import { brandFromSlug, canonicalBrand, getCatalogBrands } from "../lib/brands";
+import { brandFromSlug, brandPath, canonicalBrand, getCatalogBrands } from "../lib/brands";
 import {
   FEATURED_COLLECTIONS,
   matchesFeaturedBrand,
@@ -136,7 +136,7 @@ export default function Catalog() {
       : categorySeo?.[1] ||
         "Browse phones, tablets, laptops, smart watches and accessories from Laaba Phones in Gampaha.";
   const canonical = routeBrand
-    ? location.pathname
+    ? brandPath(routeBrand)
     : category !== "All"
       ? categoryPath(category)
       : "/shop";
@@ -151,7 +151,8 @@ export default function Catalog() {
 
   useDocumentMeta(metaTitle, metaDescription, {
     canonical,
-    robots: hasFilterParameters
+    pending: loading && !products.length,
+    robots: hasFilterParameters || (routeBrand && !loading && !products.some(product => canonicalBrand(product.Brand) === routeBrand))
       ? "noindex, follow, max-image-preview:large"
       : undefined,
     structuredData: [
