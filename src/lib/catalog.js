@@ -401,8 +401,8 @@ async function fetchAppsScriptCatalog(signal) {
   if (!payload?.ok || !Array.isArray(payload.products)) {
     throw new Error('The Apps Script deployment does not yet provide the public catalog action.');
   }
+  if (payload.spreadsheetId !== CONFIG.spreadsheetId) throw new Error('The catalog deployment belongs to a different spreadsheet.');
   const products = await normalizeInChunks(payload.products, signal);
-  if (!products.length) throw new Error('No active products were returned by the live catalog.');
   throwIfAborted(signal);
   void writeCatalogCache(products);
   return products;
@@ -416,10 +416,11 @@ async function fetchPublishedSheetCatalog(signal) {
   if (!response.ok) throw new Error(`The published Google Sheet returned HTTP ${response.status}.`);
   const text = await response.text();
   if (/^\s*(?:<!doctype\s+html|<html\b)/i.test(text)) throw new Error('The Google Sheet returned HTML instead of CSV.');
+  if (!text.trim()) { void writeCatalogCache([]); return []; }
   const rows = await parseCsv(text, signal);
+  if (rows.length && !Object.keys(rows[0]).some(key => key.replace(/^\uFEFF/, '').trim() === 'Product_ID')) throw new Error('The published tab does not contain product columns.');
   const products = await normalizeInChunks(rows, signal);
   throwIfAborted(signal);
-  if (!products.length) throw new Error('No active products were found in the published sheet.');
   void writeCatalogCache(products);
   return products;
 }
@@ -459,8 +460,7 @@ export async function fetchCatalog(signal) {
   }
 
   try {
-    // This URL is pinned to the Products tab by its numeric gid. It can never
-    // silently switch to Sheet1 when the Apps Script deployment is outdated.
+    // The published CSV is the fallback for the new spreadsheet.
     return await fetchPublishedSheetCatalog(signal);
   } catch (sheetError) {
     if (sheetError?.name === 'AbortError') throw sheetError;

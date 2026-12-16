@@ -4,13 +4,13 @@
  * SETUP
  * 1. Open the product spreadsheet, then Extensions > Apps Script.
  * 2. Replace Code.gs with this file.
- * 3. Change SETUP_ADMIN_PASSWORD if required.
- * 4. Confirm the spreadsheet, sheet and image-folder settings below.
+ * 3. Set ADMIN_PASSWORD in Project Settings > Script properties (12+ characters).
+ * 4. The new spreadsheet and shared image folder are already configured below.
  * 5. Run setupAdmin() once and approve Sheets and Drive permissions.
  * 6. Deploy > New deployment > Web app. Execute as: Me. Access: Anyone.
  * 7. Put the /exec URL in VITE_GOOGLE_APPS_SCRIPT_URL.
  *
- * The Products sheet uses this compact layout:
+ * The first spreadsheet tab uses this compact layout:
  * Product_ID | Data(json) | Description | Image_URL1 ... Image_URL8 | Timestampup
  *
  * Product name, brand, category, product type, options, price, stock and status
@@ -19,10 +19,12 @@
  * Card-payment and audit-log data are never collected or written.
  */
 
-var SETUP_ADMIN_PASSWORD = 'DPK@2026';
-var SETUP_SPREADSHEET_ID = '1xHhAE25eK0-6R0D0ggxfjhzYZ__pNwEY4A-yotVwPz4';
-var PRODUCT_SHEET_NAME = 'Products';
-var SETUP_IMAGE_FOLDER_ID = '1vOxlxz8vV1tZwqFTdAqXkI7xzklYB1DP';
+var SETUP_SPREADSHEET_ID = '1NJiS6iONYeH4uzWNO6NDtTyw0dpGVTvQlRVP4HuQwT8';
+var SETUP_IMAGE_FOLDER_ID = '1XCmFoSKQl5lC4pMukSo49RUSovJzBg7M';
+// Empty selects the FIRST tab, matching the supplied CSV URL without a gid.
+// Set a tab name only if you also publish that tab for the website CSV.
+var PRODUCT_SHEET_NAME = '';
+var API_VERSION = 6;
 var FIVE_SPACES = '     ';
 
 var PRODUCT_HEADERS = [
@@ -36,27 +38,40 @@ var LEGACY_DATA_FIELDS = [
   'Condition', 'Warranty', 'Status', 'Stock_Qty', 'Price', 'Discount_Price',
   'Featured', 'Highlights', 'Display_Details', 'Performance_Details',
   'Camera_Details', 'Battery_Details', 'Connectivity_Details', 'In_The_Box',
-  'GSM_Arena_URL'
+  'GSM_Arena_URL', 'Battery_Health', 'Repair_History', 'Included_Accessories'
 ];
 
 function setupAdmin() {
-  if (!SETUP_ADMIN_PASSWORD || SETUP_ADMIN_PASSWORD.length < 8) {
-    throw new Error('Set SETUP_ADMIN_PASSWORD to at least 8 characters.');
-  }
   var properties = PropertiesService.getScriptProperties();
-  properties.setProperty('ADMIN_PASSWORD_HASH', hash_(SETUP_ADMIN_PASSWORD));
-  properties.setProperty('PRODUCT_SHEET_NAME', PRODUCT_SHEET_NAME);
-  properties.setProperty('IMAGE_FOLDER_ID', SETUP_IMAGE_FOLDER_ID);
-  if (SETUP_SPREADSHEET_ID) properties.setProperty('SPREADSHEET_ID', SETUP_SPREADSHEET_ID);
-  var sheet = productSheet_();
-  compactProductSheet_(sheet);
-  Logger.log('Laaba Phones admin is ready. Product sheet: ' + sheet.getName());
+  var password = properties.getProperty('ADMIN_PASSWORD');
+  if (password && password.length < 12) throw new Error('Use an ADMIN_PASSWORD of at least 12 characters.');
+  if (!password && !properties.getProperty('ADMIN_PASSWORD_HASH')) throw new Error('Add ADMIN_PASSWORD in Project Settings > Script properties, then run setupAdmin.');
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    // Validate access using the Google account that will run the deployment.
+    var imageFolder = DriveApp.getFolderById(SETUP_IMAGE_FOLDER_ID);
+    imageFolder.getName();
+    var sheet = productSheet_();
+    ensureHeaders_(sheet);
+    if (password) {
+      properties.setProperty('ADMIN_PASSWORD_HASH', hash_(password));
+      properties.deleteProperty('ADMIN_PASSWORD');
+    }
+    // Replace any folder retained from the previous deployment.
+    properties.setProperty('IMAGE_FOLDER_ID', SETUP_IMAGE_FOLDER_ID);
+    sheet.setFrozenRows(1);
+    sheet.getRange(1, 1, 1, sheet.getLastColumn()).setFontWeight('bold').setBackground('#e8eddf');
+    Logger.log('Ready. Sheet: ' + sheet.getName() + ' (gid ' + sheet.getSheetId() + '). Existing rows and columns preserved.');
+  } finally { lock.releaseLock(); }
 }
 
 function doGet(event) {
-  var action = cleanText_(event && event.parameter ? event.parameter.action : '');
-  if (action === 'catalog') return json_(publicCatalog_());
-  return json_({ ok: true, service: 'Laaba Phones catalog admin', version: 5, sheet: PRODUCT_SHEET_NAME });
+  try {
+    var action = cleanText_(event && event.parameter ? event.parameter.action : '');
+    if (action === 'catalog') return json_(publicCatalog_());
+    return json_({ ok: true, service: 'Laaba Phones catalog admin', version: API_VERSION, spreadsheetId: SETUP_SPREADSHEET_ID });
+  } catch (error) { return json_({ ok: false, error: error.message }); }
 }
 
 function doPost(event) {
@@ -64,11 +79,12 @@ function doPost(event) {
     if (!event || !event.postData || !event.postData.contents) throw new Error('Request body is missing.');
     var request = JSON.parse(event.postData.contents);
     requireAccess_(request.accessKey);
-    if (request.action === 'authenticate') return json_({ ok: true, authenticated: true });
+    if (request.spreadsheetId !== SETUP_SPREADSHEET_ID) throw new Error('This website is connected to a different spreadsheet. Update the deployment URL.');
+    if (request.action === 'authenticate') return json_({ ok: true, authenticated: true, version: API_VERSION, spreadsheetId: SETUP_SPREADSHEET_ID });
     if (request.action === 'listProducts') return json_(listProducts_());
     if (request.action === 'uploadImage') return json_(uploadImage_(request.file));
     if (request.action === 'upsertProduct') return json_(upsertProduct_(request.product, request.createOnly === true));
-    if (request.action === 'archiveProduct') return json_(archiveProduct_(request.productId));
+    if (request.action === 'setProductStatuses') return json_(setProductStatuses_(request.products, request.status));
     throw new Error('Unknown action.');
   } catch (error) {
     return json_({ ok: false, error: error && error.message ? error.message : String(error) });
@@ -78,8 +94,8 @@ function doPost(event) {
 function listProducts_() {
   var sheet = productSheet_();
   var headers = ensureHeaders_(sheet);
-  if (sheet.getLastRow() < 2) return { ok: true, products: [], count: 0, sheet: sheet.getName() };
-  var rows = sheet.getRange(2, 1, sheet.getLastRow() - 1, headers.length).getDisplayValues();
+  if (sheet.getLastRow() < 2) return { ok: true, products: [], count: 0, sheet: sheet.getName(), spreadsheetId: SETUP_SPREADSHEET_ID, version: API_VERSION };
+  var rows = sheet.getRange(2, 1, sheet.getLastRow() - 1, headers.length).getValues();
   var products = rows.map(function (row) {
     var flat = rowObject_(headers, row);
     var structured = parseJson_(flat['Data(json)']);
@@ -98,9 +114,12 @@ function listProducts_() {
     product.category = product.Category || product.Product_Type || 'Other';
     product.Timestampup = cleanText_(flat.Timestampup || flat.Timestamp || structured.Timestampup || structured.Timestamp);
     product.Timestamp = product.Timestampup;
+    product._revision = hash_(JSON.stringify(row));
+    product.Status = cleanText_(product.Status) || 'Active';
+    product.Stock_Qty = optionalNumber_(product.Stock_Qty, true, 'Stock');
     return product;
   }).filter(function (product) { return product.Product_ID && product.Product_Name; });
-  return { ok: true, products: products, count: products.length, sheet: sheet.getName() };
+  return { ok: true, products: products, count: products.length, sheet: sheet.getName(), spreadsheetId: SETUP_SPREADSHEET_ID, version: API_VERSION };
 }
 
 function publicCatalog_() {
@@ -109,7 +128,13 @@ function publicCatalog_() {
     var status = cleanText_(product.Status).toLowerCase();
     return !/(?:inactive|hidden|deleted|draft|disabled|archived)/.test(status);
   });
-  return { ok: true, products: products, count: products.length, version: 5, sheet: result.sheet };
+  products.forEach(function (product) {
+    delete product._revision;
+    Object.keys(product).forEach(function (key) {
+      if (LEGACY_DATA_FIELDS.indexOf(key) === -1 && PRODUCT_HEADERS.indexOf(key) === -1 && ['images', 'variants', 'detailSections', 'category', 'Timestamp'].indexOf(key) === -1) delete product[key];
+    });
+  });
+  return { ok: true, products: products, count: products.length, version: API_VERSION, sheet: result.sheet, spreadsheetId: SETUP_SPREADSHEET_ID };
 }
 
 function upsertProduct_(input, createOnly) {
@@ -136,6 +161,10 @@ function upsertProduct_(input, createOnly) {
     var rowNumber = findProductRow_(sheet, idColumn, id);
     if (createOnly && rowNumber !== 0) throw new Error('This random Product ID already exists. Generate a new ID and try again.');
     var isNew = rowNumber === 0;
+    if (!createOnly && isNew) throw new Error('Product no longer exists. Refresh the inventory before editing.');
+    var previous = isNew ? [] : sheet.getRange(rowNumber, 1, 1, headers.length).getValues()[0];
+    if (!isNew) requireRevision_(previous, input._revision);
+    var previousData = isNew ? {} : parseJson_(previous[headers.indexOf('Data(json)')]);
     if (isNew && !/^[A-Z]{16}$/.test(id)) throw new Error('A new Product ID must contain exactly 16 random uppercase letters.');
     if (isNew) rowNumber = Math.max(sheet.getLastRow() + 1, 2);
     var images = Array.isArray(product.images) ? product.images.slice(0, 8).map(safeUrl_).filter(Boolean) : [];
@@ -146,18 +175,18 @@ function upsertProduct_(input, createOnly) {
       var bestCurrent = best ? best.discountPrice || best.price : Number.POSITIVE_INFINITY;
       return current < bestCurrent ? variant : best;
     }, null);
-    var stockKnown = variants.some(function (variant) { return variant.stockQty !== null; });
+    var stockKnown = variants.length > 0 && variants.every(function (variant) { return variant.stockQty !== null; });
     var stockTotal = stockKnown ? variants.reduce(function (total, variant) { return total + (variant.stockQty || 0); }, 0) : null;
-    var data = {
+    var data = Object.assign({}, previousData, {
       Product_Name: name,
       Product_Type: productType,
       Category: category,
       Brand: brand,
       SKU: cleanText_(product.SKU),
       Model_Number: cleanText_(product.Model_Number),
-      Condition: cleanText_(product.Condition) || 'Brand New',
+      Condition: cleanText_(product.Condition),
       Warranty: cleanText_(product.Warranty),
-      Status: cleanText_(product.Status) || 'Active',
+      Status: validStatus_(product.Status),
       Stock_Qty: stockTotal,
       Price: cheapest ? cheapest.price : 0,
       Discount_Price: cheapest ? cheapest.discountPrice : 0,
@@ -172,18 +201,18 @@ function upsertProduct_(input, createOnly) {
       GSM_Arena_URL: cleanText_(product.GSM_Arena_URL),
       detailSections: Array.isArray(product.detailSections) ? product.detailSections : [],
       variants: variants
-    };
+    });
     var record = {
       Product_ID: id,
       'Data(json)': JSON.stringify(stripUnsupported_(cleanDeep_(data))),
       Description: cleanText_(product.Description),
-      Timestampup: new Date()
+      Timestampup: new Date().toISOString()
     };
     for (var imageIndex = 0; imageIndex < 8; imageIndex += 1) {
       record['Image_URL' + (imageIndex + 1)] = images[imageIndex] || '';
     }
-    var row = headers.map(function (header) { return safeCell_(record[header]); });
-    sheet.getRange(rowNumber, 1, 1, headers.length).setValues([row]);
+    // Update owned cells only; retain custom columns, notes and formulas.
+    writeProductRecord_(sheet, rowNumber, headers, record);
     SpreadsheetApp.flush();
     return {
       ok: true,
@@ -191,7 +220,8 @@ function upsertProduct_(input, createOnly) {
       productId: id,
       row: rowNumber,
       sheet: sheet.getName(),
-      timestamp: record.Timestampup.toISOString()
+      timestamp: record.Timestampup,
+      product: listProducts_().products.filter(function (item) { return item.Product_ID === id; })[0]
     };
   } finally {
     lock.releaseLock();
@@ -221,13 +251,75 @@ function normalizeVariants_(input) {
   });
 }
 
+function writeProductRecord_(sheet, rowNumber, headers, record) {
+  var values = {};
+  Object.keys(record).forEach(function (key) {
+    values[key] = safeCell_(record[key]);
+    if (typeof values[key] === 'string' && values[key].length > 49000) throw new Error('Product data is too long for a sheet cell. Shorten the description or reduce the number of options.');
+  });
+  if (rowNumber > sheet.getMaxRows()) sheet.insertRowsAfter(sheet.getMaxRows(), rowNumber - sheet.getMaxRows());
+  // The standard layout is one write. Custom columns remain untouched.
+  var start = 0;
+  var block = [];
+  for (var index = 0; index <= headers.length; index += 1) {
+    if (index < headers.length && Object.prototype.hasOwnProperty.call(values, headers[index])) {
+      if (!block.length) start = index + 1;
+      block.push(values[headers[index]]);
+    } else if (block.length) {
+      sheet.getRange(rowNumber, start, 1, block.length).setValues([block]);
+      block = [];
+    }
+  }
+}
+
+function validStatus_(value) {
+  var status = cleanText_(value) || 'Active';
+  if (['Active', 'Draft', 'Out of stock', 'Archived', 'Inactive', 'Hidden'].indexOf(status) === -1) throw new Error('Choose a valid publishing status.');
+  return status;
+}
+
+function requireRevision_(row, revision) {
+  if (!revision || revision !== hash_(JSON.stringify(row))) throw new Error('This product changed since you opened it. Close the editor, refresh inventory, and try again.');
+}
+
+function setProductStatuses_(items, status) {
+  status = validStatus_(status);
+  if (!Array.isArray(items) || !items.length || items.length > 50) throw new Error('Select between 1 and 50 products.');
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var sheet = productSheet_();
+    var headers = ensureHeaders_(sheet);
+    var seen = {};
+    // Validate the entire selection before writing any changes.
+    var changes = items.map(function (item) {
+      var id = cleanText_(item.Product_ID);
+      if (seen[id]) throw new Error('A product was selected twice.');
+      seen[id] = true;
+      var rowNumber = findProductRow_(sheet, headers.indexOf('Product_ID') + 1, id);
+      if (!rowNumber) throw new Error('Product no longer exists. Refresh inventory.');
+      var row = sheet.getRange(rowNumber, 1, 1, headers.length).getValues()[0];
+      requireRevision_(row, item._revision);
+      var data = parseJson_(row[headers.indexOf('Data(json)')]);
+      data.Status = status;
+      return { row: rowNumber, data: data };
+    });
+    changes.forEach(function (change) {
+      sheet.getRange(change.row, headers.indexOf('Data(json)') + 1).setValue(JSON.stringify(change.data));
+      sheet.getRange(change.row, headers.indexOf('Timestampup') + 1).setValue(new Date().toISOString());
+    });
+    SpreadsheetApp.flush();
+    return { ok: true, products: listProducts_().products.filter(function (product) { return seen[product.Product_ID]; }) };
+  } finally { lock.releaseLock(); }
+}
+
 function uploadImage_(input) {
   if (!input || !input.data) throw new Error('Image data is missing.');
   var allowed = ['image/jpeg', 'image/png', 'image/webp'];
   var mimeType = cleanText_(input.mimeType).toLowerCase();
   if (allowed.indexOf(mimeType) === -1) throw new Error('Only JPG, PNG and WebP images are allowed.');
   if (String(input.data).length > 7 * 1024 * 1024) throw new Error('The encoded image is too large. Use an image under 5 MB.');
-  var folderId = PropertiesService.getScriptProperties().getProperty('IMAGE_FOLDER_ID') || SETUP_IMAGE_FOLDER_ID;
+  var folderId = SETUP_IMAGE_FOLDER_ID;
   if (!folderId) throw new Error('The Google Drive image folder is not configured.');
   var originalName = cleanText_(input.name) || 'product-image';
   var extension = mimeType === 'image/png' ? '.png' : mimeType === 'image/webp' ? '.webp' : '.jpg';
@@ -237,7 +329,8 @@ function uploadImage_(input) {
   var bytes = Utilities.base64Decode(String(input.data));
   if (bytes.length > 5 * 1024 * 1024) throw new Error('The image is larger than 5 MB.');
   var file = DriveApp.getFolderById(folderId).createFile(Utilities.newBlob(bytes, mimeType, fileName));
-  try { file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW); } catch (ignored) { /* Workspace policy may control sharing. */ }
+  try { file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW); }
+  catch (error) { file.setTrashed(true); throw new Error('Google Drive could not make the image public. Check your Drive sharing permissions.'); }
   return {
     ok: true,
     fileId: file.getId(),
@@ -247,43 +340,20 @@ function uploadImage_(input) {
   };
 }
 
-function archiveProduct_(productId) {
-  var id = cleanText_(productId);
-  if (!id) throw new Error('Product ID is required.');
-  var lock = LockService.getScriptLock();
-  lock.waitLock(20000);
-  try {
-    var sheet = productSheet_();
-    var headers = ensureHeaders_(sheet);
-    var rowNumber = findProductRow_(sheet, headers.indexOf('Product_ID') + 1, id);
-    if (!rowNumber) throw new Error('Product was not found.');
-    var jsonColumn = headers.indexOf('Data(json)') + 1;
-    var data = parseJson_(sheet.getRange(rowNumber, jsonColumn).getDisplayValue());
-    data.Status = 'Archived';
-    sheet.getRange(rowNumber, jsonColumn).setValue(JSON.stringify(stripUnsupported_(cleanDeep_(data))));
-    sheet.getRange(rowNumber, headers.indexOf('Timestampup') + 1).setValue(new Date());
-    SpreadsheetApp.flush();
-    return { ok: true, action: 'archived', productId: id, row: rowNumber };
-  } finally {
-    lock.releaseLock();
-  }
-}
-
 function productSheet_() {
-  var properties = PropertiesService.getScriptProperties();
-  // The configured spreadsheet wins over stale properties from old scripts.
-  var spreadsheetId = cleanText_(SETUP_SPREADSHEET_ID) || properties.getProperty('SPREADSHEET_ID');
-  var spreadsheet = spreadsheetId ? SpreadsheetApp.openById(spreadsheetId) : SpreadsheetApp.getActiveSpreadsheet();
-  if (!spreadsheet) throw new Error('No spreadsheet is connected. Set SETUP_SPREADSHEET_ID and run setupAdmin again.');
-  // Always use the Products tab. This deliberately ignores stale properties
-  // left by older deployments that may have pointed at Sheet1.
-  return spreadsheet.getSheetByName(PRODUCT_SHEET_NAME) || spreadsheet.insertSheet(PRODUCT_SHEET_NAME);
+  var spreadsheet = SpreadsheetApp.openById(SETUP_SPREADSHEET_ID);
+  var sheet = PRODUCT_SHEET_NAME ? spreadsheet.getSheetByName(PRODUCT_SHEET_NAME) : spreadsheet.getSheets()[0];
+  if (!sheet) throw new Error('The configured product tab does not exist. Check PRODUCT_SHEET_NAME.');
+  return sheet;
 }
 
 function ensureHeaders_(sheet) {
   var lastColumn = sheet.getLastColumn();
   var headers = lastColumn ? sheet.getRange(1, 1, 1, lastColumn).getDisplayValues()[0].map(cleanText_) : [];
   var changed = false;
+  var nonempty = headers.filter(Boolean);
+  if (nonempty.length && headers.indexOf('Product_ID') === -1) throw new Error('The first tab has an unrecognised layout. Set PRODUCT_SHEET_NAME to the product tab; no data was changed.');
+  if (nonempty.some(function (header, index) { return nonempty.indexOf(header) !== index; })) throw new Error('Duplicate column names found. Correct the sheet headers first.');
   if (!headers.some(Boolean)) {
     headers = PRODUCT_HEADERS.slice();
     changed = true;
@@ -295,59 +365,19 @@ function ensureHeaders_(sheet) {
       }
     });
   }
-  if (changed) sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
+  if (changed) {
+    if (headers.length > sheet.getMaxColumns()) sheet.insertColumnsAfter(sheet.getMaxColumns(), headers.length - sheet.getMaxColumns());
+    sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
+  }
   if (sheet.getFrozenRows() < 1) sheet.setFrozenRows(1);
   return headers;
 }
 
-function compactProductSheet_(sheet) {
-  var lastColumn = sheet.getLastColumn();
-  var existingHeaders = lastColumn ? sheet.getRange(1, 1, 1, lastColumn).getDisplayValues()[0].map(cleanText_) : [];
-  if (!existingHeaders.some(Boolean)) {
-    sheet.getRange(1, 1, 1, PRODUCT_HEADERS.length).setValues([PRODUCT_HEADERS]);
-    sheet.setFrozenRows(1);
-    return;
-  }
-  if (existingHeaders.join('|') === PRODUCT_HEADERS.join('|')) {
-    sheet.setFrozenRows(1);
-    return;
-  }
-  var rowCount = Math.max(0, sheet.getLastRow() - 1);
-  var sourceRows = rowCount ? sheet.getRange(2, 1, rowCount, existingHeaders.length).getValues() : [];
-  var compactRows = sourceRows.map(function (row) {
-    return compactLegacyRow_(rowObject_(existingHeaders, row));
-  }).filter(function (row) { return row.some(function (value) { return value !== '' && value !== null; }); });
-  sheet.getDataRange().clearContent();
-  sheet.getRange(1, 1, 1, PRODUCT_HEADERS.length).setValues([PRODUCT_HEADERS]);
-  if (compactRows.length) sheet.getRange(2, 1, compactRows.length, PRODUCT_HEADERS.length).setValues(compactRows);
-  sheet.setFrozenRows(1);
-}
-
-function compactLegacyRow_(flat) {
-  var data = parseJson_(flat['Data(json)']);
-  LEGACY_DATA_FIELDS.forEach(function (field) {
-    if (flat[field] !== '' && flat[field] !== null && flat[field] !== undefined) data[field] = flat[field];
-  });
-  var id = cleanText_(flat.Product_ID || data.Product_ID);
-  var description = cleanText_(flat.Description || data.Description);
-  delete data.Product_ID;
-  delete data.Description;
-  delete data.images;
-  data = stripUnsupported_(cleanDeep_(data));
-  var record = {
-    Product_ID: id,
-    'Data(json)': Object.keys(data).length ? JSON.stringify(data) : '',
-    Description: description,
-    Timestampup: flat.Timestampup || flat.Timestamp || new Date()
-  };
-  for (var index = 1; index <= 8; index += 1) record['Image_URL' + index] = cleanText_(flat['Image_URL' + index]);
-  return PRODUCT_HEADERS.map(function (header) { return safeCell_(record[header]); });
-}
-
 function findProductRow_(sheet, idColumn, id) {
   if (idColumn < 1 || sheet.getLastRow() < 2) return 0;
-  var finder = sheet.getRange(2, idColumn, sheet.getLastRow() - 1, 1).createTextFinder(id).matchEntireCell(true).matchCase(true).findNext();
-  return finder ? finder.getRow() : 0;
+  var matches = sheet.getRange(2, idColumn, sheet.getLastRow() - 1, 1).createTextFinder(id).matchEntireCell(true).matchCase(true).useRegularExpression(false).findAll();
+  if (matches.length > 1) throw new Error('Duplicate Product ID found in the sheet: ' + id);
+  return matches.length ? matches[0].getRow() : 0;
 }
 
 function requireAccess_(provided) {
@@ -374,8 +404,9 @@ function rowObject_(headers, row) {
 function parseJson_(value) {
   try {
     var parsed = value ? JSON.parse(String(value)) : {};
-    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
-  } catch (ignored) { return {}; }
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('Expected a product object.');
+    return parsed;
+  } catch (ignored) { throw new Error('Invalid Data(json) in the sheet. Correct the JSON before editing this inventory.'); }
 }
 
 function normalizeColours_(value) {
@@ -390,7 +421,9 @@ function normalizeColours_(value) {
 
 function optionalNumber_(value, integerOnly, label) {
   if (value === '' || value === null || value === undefined) return null;
-  var parsed = Number(String(value).replace(/[^0-9.-]/g, ''));
+  var text = String(value).trim().replace(/,/g, '');
+  if (!/^\d+(?:\.\d+)?$/.test(text)) throw new Error(label + ' must be a valid non-negative number.');
+  var parsed = Number(text);
   if (!isFinite(parsed) || parsed < 0) throw new Error(label + ' must be a valid non-negative number.');
   if (integerOnly && parsed !== Math.floor(parsed)) throw new Error(label + ' must be a whole number.');
   return integerOnly ? Math.floor(parsed) : parsed;

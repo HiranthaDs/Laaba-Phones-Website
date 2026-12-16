@@ -2,7 +2,7 @@ import { defineConfig } from '@playwright/test';
 
 export default defineConfig({
   testDir: './tests',
-  testMatch: 'laaba.spec.js',
+  testMatch: ['laaba.spec.js', 'admin.spec.js'],
   fullyParallel: false,
   workers: 1,
   timeout: 30_000,
@@ -16,9 +16,10 @@ export default defineConfig({
     screenshot: 'only-on-failure',
   },
   webServer: {
+    env: { VITE_GOOGLE_APPS_SCRIPT_URL: 'https://script.google.com/macros/s/TEST_ONLY/exec' },
     command: 'npm run dev -- --host 127.0.0.1 --port 5173 --strictPort',
     url: 'http://127.0.0.1:5173',
-    reuseExistingServer: true,
+    reuseExistingServer: false,
     timeout: 30_000,
   },
 });

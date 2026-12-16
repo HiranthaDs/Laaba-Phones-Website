@@ -26,3 +26,5 @@ createRoot(document.getElementById('root')).render(
     </ErrorBoundary>
   </StrictMode>,
 );
+
+import './styles/admin-workspace.css';

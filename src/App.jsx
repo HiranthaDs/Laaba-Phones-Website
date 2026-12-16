@@ -28,6 +28,10 @@ function LegacyProductRedirect() {
 export default function App() {
   return (
     <Routes>
+<Route path="admin-key.html" element={<Admin />} />
+<Route path="admin-key" element={<Admin />} />
+<Route path="admin" element={<Navigate replace to="/admin-key.html" />} />
+<Route path="admin.html" element={<Navigate replace to="/admin-key.html" />} />
       <Route element={<Layout />}>
         <Route index element={<HomeEntry />} />
         <Route path="why-laaba" element={<WhyLaaba />} />
@@ -44,10 +48,6 @@ export default function App() {
         <Route path="accessories" element={<Catalog />} />
         <Route path="brands" element={<Brands />} />
         <Route path="brands/:brandSlug" element={<Catalog />} />
-        <Route path="admin-key.html" element={<Admin />} />
-        <Route path="admin-key" element={<Admin />} />
-        <Route path="admin" element={<Navigate replace to="/admin-key.html" />} />
-        <Route path="admin.html" element={<Navigate replace to="/admin-key.html" />} />
         <Route path="product/:id" element={<ProductDetail />} />
         <Route path="cart" element={<Cart />} />
         <Route path="about" element={<Navigate replace to="/stores/gampaha" />} />

@@ -7,7 +7,7 @@ const CatalogContext = createContext(null);
 function readBootstrap() {
   try {
     const data = JSON.parse(document.getElementById('catalog-bootstrap')?.textContent || 'null');
-    return Array.isArray(data?.products) && data.products.length ? data : null;
+    return data?.spreadsheetId === CONFIG.spreadsheetId && Array.isArray(data?.products) ? data : null;
   } catch { return null; }
 }
 
@@ -90,7 +90,7 @@ export function CatalogProvider({ children }) {
           const response = await fetch('/catalog-snapshot.json', { signal: snapshotController.signal });
           if (!response.ok) throw new Error('Catalogue snapshot unavailable');
           const snapshot = await response.json();
-          if (active && !liveSucceeded && Array.isArray(snapshot.products) && snapshot.products.length && Date.parse(snapshot.fetchedAt) >= newestSnapshotAt) {
+          if (active && !liveSucceeded && snapshot.spreadsheetId === CONFIG.spreadsheetId && Array.isArray(snapshot.products) && Date.parse(snapshot.fetchedAt) >= newestSnapshotAt) {
             setProducts(snapshot.products);
             setSource('build-snapshot');
             setLoading(false);
@@ -108,6 +108,15 @@ export function CatalogProvider({ children }) {
       controllerRef.current = null;
     };
   }, [load, bootstrap]);
+
+  useEffect(() => {
+    const refreshVisible = () => {
+      if (document.visibilityState === 'visible' && !controllerRef.current && !window.location.pathname.startsWith('/admin')) load({ background: true });
+    };
+    const timer = setInterval(refreshVisible, 60000);
+    document.addEventListener('visibilitychange', refreshVisible);
+    return () => { clearInterval(timer); document.removeEventListener('visibilitychange', refreshVisible); };
+  }, [load]);
 
   const productMap = useMemo(() => new Map(products.map((product) => [product.Product_ID, product])), [products]);
   const categories = useMemo(() => ['All', ...new Set(products.map((product) => product.category).filter(Boolean))], [products]);

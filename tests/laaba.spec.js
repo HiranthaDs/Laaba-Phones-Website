@@ -58,7 +58,7 @@ const products = [
 ].map((p) => ({ ...p, Status: "Active" }));
 test.beforeEach(async ({ page }) => {
   await page.route("https://script.google.com/macros/s/**/exec*", (route) =>
-    route.fulfill({ json: { ok: true, products, sheet: "Products" } }),
+    route.fulfill({ json: { ok: true, spreadsheetId: "1NJiS6iONYeH4uzWNO6NDtTyw0dpGVTvQlRVP4HuQwT8", products, sheet: "Products" } }),
   );
   await page.route("**/fixture.svg", (route) =>
     route.fulfill({
@@ -502,7 +502,7 @@ test("a slow startup hands off to product skeletons after the transition budget"
   });
   await page.route("https://script.google.com/macros/s/**/exec*", async route => {
     await catalogGate;
-    await route.fulfill({ json: { ok: true, products, sheet: "Products" } });
+    await route.fulfill({ json: { ok: true, spreadsheetId: "1NJiS6iONYeH4uzWNO6NDtTyw0dpGVTvQlRVP4HuQwT8", products, sheet: "Products" } });
   });
   try {
     await page.goto("/product/used-apple", { waitUntil: "commit" });
@@ -534,7 +534,7 @@ test("catalog loading uses product-shaped placeholders and iPhone promotion uses
     const accessories = Array.from({ length: 21 }, (_, i) => ({
       ...products[0], Product_ID: `case-${i}`, Product_Name: `Phone case ${i}`, Product_Type: "Accessories",
     }));
-    await route.fulfill({ json: { ok: true, products: [...phones, ...accessories], sheet: "Products" } });
+    await route.fulfill({ json: { ok: true, spreadsheetId: "1NJiS6iONYeH4uzWNO6NDtTyw0dpGVTvQlRVP4HuQwT8", products: [...phones, ...accessories], sheet: "Products" } });
   });
   await page.goto("/", { waitUntil: "domcontentloaded" });
   try {

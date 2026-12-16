@@ -1,7 +1,6 @@
 import { CONFIG } from '../config';
 
 export const SHEET_SPACE = '     ';
-export const DEFAULT_ADMIN_PASSWORD = 'DPK@2026';
 
 export function sheetSafeText(value) {
   return String(value ?? '')
@@ -19,49 +18,51 @@ function sanitizeDeep(value) {
   return value;
 }
 
+async function request(action, accessKey, data = {}) {
+  if (!CONFIG.adminApiUrl) throw new Error('The new admin connection is awaiting deployment. Deploy Code.gs and connect the new web app URL.');
+  if (!accessKey) throw new Error('Enter the admin password.');
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 60000);
+  try {
+    const response = await fetch(CONFIG.adminApiUrl, {
+      method: 'POST', redirect: 'follow', signal: controller.signal,
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ action, accessKey, spreadsheetId: CONFIG.spreadsheetId, ...data }),
+    });
+    if (!response.ok) throw new Error('The admin service returned HTTP ' + response.status + '.');
+    let result;
+    try { result = await response.json(); }
+    catch { throw new Error('The deployment did not return JSON. Check that the web app allows access to Anyone.'); }
+    if (!result.ok) throw new Error(result.error || 'The request could not be completed.');
+    return result;
+  } catch (error) {
+    if (error.name === 'AbortError') throw new Error('The request timed out. Refresh inventory to check whether it saved before trying again.');
+    throw error;
+  } finally { clearTimeout(timeout); }
+}
+
 export async function saveProductToSheet(product, accessKey, createOnly = false) {
-  if (!CONFIG.adminApiUrl) throw new Error('Add VITE_GOOGLE_APPS_SCRIPT_URL to connect product management.');
-  if (!accessKey.trim()) throw new Error('Enter the admin access key.');
-  const response = await fetch(CONFIG.adminApiUrl, {
-    method: 'POST',
-    redirect: 'follow',
-    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-    body: JSON.stringify({ action: 'upsertProduct', accessKey, createOnly: Boolean(createOnly), product: sanitizeDeep(product) }),
-  });
-  if (!response.ok) throw new Error(`The product service returned HTTP ${response.status}.`);
-  const result = await response.json();
-  if (!result.ok) throw new Error(result.error || 'The product could not be saved.');
-  return result;
+  return request('upsertProduct', accessKey, { createOnly, product: sanitizeDeep(product) });
 }
 
 export async function authenticateAdmin(accessKey) {
-  if (!accessKey) throw new Error('Enter the admin password.');
-  if (!CONFIG.adminApiUrl) {
-    if (accessKey !== DEFAULT_ADMIN_PASSWORD) throw new Error('The admin password is incorrect.');
-    return { ok: true, setupMode: true };
+  const result = await request('authenticate', accessKey);
+  if (result.version !== 6 || result.spreadsheetId !== CONFIG.spreadsheetId) {
+    throw new Error('This is an old deployment. Connect the new Code.gs deployment for the new spreadsheet.');
   }
-  const response = await fetch(CONFIG.adminApiUrl, {
-    method: 'POST',
-    redirect: 'follow',
-    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-    body: JSON.stringify({ action: 'authenticate', accessKey }),
-  });
-  if (!response.ok) throw new Error(`The admin service returned HTTP ${response.status}.`);
-  const result = await response.json();
-  if (!result.ok) throw new Error(result.error || 'The admin password is incorrect.');
   return result;
 }
 
 export async function fetchAdminProducts(accessKey) {
-  if (!CONFIG.adminApiUrl) return [];
-  const response = await fetch(CONFIG.adminApiUrl, {
-    method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-    body: JSON.stringify({ action: 'listProducts', accessKey }),
+  const result = await request('listProducts', accessKey);
+  if (!Array.isArray(result.products) || result.spreadsheetId !== CONFIG.spreadsheetId) throw new Error('The inventory response does not match the new spreadsheet.');
+  return result.products;
+}
+
+export async function setProductStatuses(products, status, accessKey) {
+  return request('setProductStatuses', accessKey, {
+    status, products: products.map(({ Product_ID, _revision }) => ({ Product_ID, _revision })),
   });
-  if (!response.ok) throw new Error(`The admin service returned HTTP ${response.status}.`);
-  const result = await response.json();
-  if (!result.ok) throw new Error(result.error || 'Products could not be loaded for management.');
-  return Array.isArray(result.products) ? result.products : [];
 }
 
 function readImageFile(file) {
@@ -78,26 +79,9 @@ export async function uploadProductImage(file, accessKey, productId = 'PRODUCT')
   if (!['image/jpeg', 'image/png', 'image/webp'].includes(file?.type)) throw new Error('Upload a JPG, PNG or WebP image.');
   if (file.size > 5 * 1024 * 1024) throw new Error(`${file.name} is larger than 5 MB.`);
   const data = await readImageFile(file);
-  const response = await fetch(CONFIG.adminApiUrl, {
-    method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-    body: JSON.stringify({ action: 'uploadImage', accessKey, file: { name: file.name, mimeType: file.type, data, productId } }),
-  });
-  if (!response.ok) throw new Error(`The image service returned HTTP ${response.status}.`);
-  const result = await response.json();
-  if (!result.ok) throw new Error(result.error || `${file.name} could not be uploaded.`);
-  return result;
+  return request('uploadImage', accessKey, { file: { name: file.name, mimeType: file.type, data, productId } });
 }
 
-export async function archiveProductInSheet(productId, accessKey) {
-  if (!CONFIG.adminApiUrl) throw new Error('Add VITE_GOOGLE_APPS_SCRIPT_URL to connect product management.');
-  const response = await fetch(CONFIG.adminApiUrl, {
-    method: 'POST',
-    redirect: 'follow',
-    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-    body: JSON.stringify({ action: 'archiveProduct', accessKey, productId: sheetSafeText(productId) }),
-  });
-  if (!response.ok) throw new Error(`The product service returned HTTP ${response.status}.`);
-  const result = await response.json();
-  if (!result.ok) throw new Error(result.error || 'The product could not be archived.');
-  return result;
+export async function archiveProductInSheet(product, accessKey) {
+  return setProductStatuses([product], 'Archived', accessKey);
 }

@@ -1,17 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Archive, ArrowLeft, ArrowRight, Box, Check, CircleAlert, Copy,
-  DollarSign, Eye, Image as ImageIcon, Layers3, LoaderCircle, Package, PackagePlus,
+  Download, DollarSign, Eye, Image as ImageIcon, Layers3, LoaderCircle, Package, PackagePlus,
   Pencil, Plus, Save, Search, Sparkles, Trash2, UploadCloud, X,
 } from 'lucide-react';
 import SmartImage from './SmartImage';
 import { CONFIG, PLACEHOLDER_IMAGE } from '../config';
-import { archiveProductInSheet, saveProductToSheet, uploadProductImage } from '../lib/adminApi';
+import { saveProductToSheet, setProductStatuses, uploadProductImage } from '../lib/adminApi';
 import { formatPrice, getPricing, numberFrom } from '../lib/catalog';
 import { suppliedBrandNames } from '../lib/brandAssets';
 
-const DRAFT_KEY = 'laaba-product-editor-draft-v5';
-const IMAGE_FOLDER_URL = 'https://drive.google.com/drive/folders/1vOxlxz8vV1tZwqFTdAqXkI7xzklYB1DP';
+const DRAFT_KEY = 'laaba-product-editor-draft-v6-' + CONFIG.spreadsheetId;
 const categories = ['Mobile', 'Accessories', 'Tablets', 'Laptops', 'Wearables', 'Other'];
 const productTypes = [
   'Smartphone', 'Feature phone', 'Tablet', 'Laptop', 'Smartwatch', 'Fitness tracker',
@@ -33,16 +32,10 @@ const brandOptions = [...new Set([
   'Apple', 'Samsung', 'Google', 'Huawei', 'OPPO', 'vivo', 'OnePlus', 'realme', 'Nothing',
   'Motorola', 'Tecno', 'ZTE', 'Sony', 'Oraimo', 'Anker', 'Soundcore', 'UGREEN', ...suppliedBrandNames,
 ])].sort((a, b) => a.localeCompare(b));
-const steps = [
-  { id: 'basics', label: 'Product', icon: Package },
-  { id: 'pricing', label: 'Options & price', icon: DollarSign },
-  { id: 'media', label: 'Images', icon: ImageIcon },
-  { id: 'review', label: 'Review', icon: Eye },
-];
 
 const blankVariant = () => ({ ram: '', rom: '', color: '', sku: '', price: '', discountPrice: '', stockQty: '' });
 const blankProduct = () => ({
-  Product_ID: '', Product_Name: '', Product_Type: '', Category: '', Brand: '', SKU: '', Model_Number: '',
+  Product_ID: '', Product_Name: '', Product_Type: 'Smartphone', Category: 'Mobile', Brand: '', SKU: '', Model_Number: '',
   Condition: 'Brand New', Warranty: '', Status: 'Active', Featured: '', Description: '',
   Highlights: '', Display_Details: '', Performance_Details: '', Camera_Details: '', Battery_Details: '',
   Connectivity_Details: '', In_The_Box: '', GSM_Arena_URL: '', detailSections: [],
@@ -74,15 +67,15 @@ function productToDraft(product) {
     ? product.variants.map((item, index) => ({
       ...blankVariant(), ...item,
       price: item.price || '', discountPrice: item.discountPrice || '',
-      stockQty: item.stockQty ?? (index === 0 ? product.Stock_Qty ?? '' : ''),
+      stockQty: item.stockQty ?? '',
     }))
     : [{
       ...blankVariant(), sku: product.SKU || '', price: product.Price || '',
       discountPrice: product.Discount_Price || '', stockQty: product.Stock_Qty ?? '',
     }];
   return {
-    ...blankProduct(), ...product,
-    images: product.images?.length ? [...product.images] : [],
+    ...blankProduct(), ...product, Condition: product.Condition || '',
+    images: product.images?.length ? [...product.images] : Array.from({ length: 8 }, (_, i) => product['Image_URL' + (i + 1)]).filter(Boolean),
     variants,
   };
 }
@@ -120,8 +113,9 @@ function productPayload(draft) {
     const bestCurrent = best ? best.discountPrice || best.price : Number.POSITIVE_INFINITY;
     return current < bestCurrent ? item : best;
   }, null);
-  const stockIsKnown = variants.some((item) => item.stockQty !== null);
+  const stockIsKnown = variants.length > 0 && variants.every((item) => item.stockQty !== null);
   return {
+    _revision: draft._revision,
     Product_ID: clean(draft.Product_ID),
     Product_Name: clean(draft.Product_Name),
     Product_Type: clean(draft.Product_Type),
@@ -129,7 +123,7 @@ function productPayload(draft) {
     Brand: clean(draft.Brand),
     SKU: clean(draft.SKU),
     Model_Number: clean(draft.Model_Number),
-    Condition: clean(draft.Condition) || 'Brand New',
+    Condition: clean(draft.Condition),
     Warranty: clean(draft.Warranty),
     Status: clean(draft.Status) || 'Active',
     Featured: clean(draft.Featured),
@@ -162,7 +156,7 @@ function validateDraft(draft) {
   draft.variants.forEach((item, index) => {
     const price = safeNumber(item.price);
     const offer = safeNumber(item.discountPrice);
-    if (item.price !== '' && price < 0) errors[`variant-${index}`] = 'Prices cannot be negative.';
+    if ([item.price, item.discountPrice].some(value => value !== '' && value !== null && value !== undefined && (!Number.isFinite(Number(value)) || Number(value) < 0))) errors[`variant-${index}`] = 'Enter a valid price of 0 or more.';
     if (offer > 0 && price > 0 && offer >= price) errors[`variant-${index}`] = 'Offer price must be lower than the regular price.';
     if (item.stockQty !== '' && (!Number.isInteger(Number(item.stockQty)) || Number(item.stockQty) < 0)) errors[`variant-${index}`] = 'Stock must be a whole number of 0 or more.';
   });
@@ -241,41 +235,44 @@ function ProductPreview({ draft, mobile = false }) {
 }
 
 function BasicsStep({ draft, update, errors, isNew, choices, regenerateId }) {
-  return <section className="product-step"><div className="product-step__intro"><Package size={20} /><div><h3>Product essentials</h3><p>Only the five fields marked with an asterisk are required. Everything else can be added later.</p></div></div><div className="product-form-grid">
+  return <section className="product-step"><div className="product-step__intro"><Package size={20} /><div><h3>Product essentials</h3><p>Start with a name and brand. Category and type are prefilled for phones.</p></div></div><div className="product-form-grid">
     <Field label="Product name" error={errors.Product_Name} required wide><input autoFocus value={draft.Product_Name} onChange={(event) => update('Product_Name', event.target.value)} placeholder="e.g. Apple iPhone 16 Pro" /></Field>
     <Field label="Product ID" error={errors.Product_ID} required help={isNew ? 'A unique 16-letter ID is generated automatically.' : 'Permanent catalog key.'}><div className="product-id-input"><input value={draft.Product_ID} readOnly aria-readonly="true" /><button type="button" disabled={!isNew} onClick={regenerateId}><Sparkles size={14} /> New random ID</button></div></Field>
     <Field label="Brand" error={errors.Brand} required><SuggestionInput listId="product-brand-suggestions" value={draft.Brand} onChange={(value) => update('Brand', value)} options={choices.brands} placeholder="Type a brand" /></Field>
     <Field label="Category" error={errors.Category} required><SuggestionInput listId="product-category-suggestions" value={draft.Category} onChange={(value) => update('Category', value)} options={choices.categories} placeholder="Type a category" /></Field>
     <Field label="Product type" error={errors.Product_Type} required><SuggestionInput listId="product-type-suggestions" value={draft.Product_Type} onChange={(value) => update('Product_Type', value)} options={choices.productTypes} placeholder="Type a product type" /></Field>
     <Field label="Warranty"><SuggestionInput listId="product-warranty-suggestions" value={draft.Warranty} onChange={(value) => update('Warranty', value)} options={choices.warranties} placeholder="Type a warranty" /></Field>
-    <Field label="Model number"><input value={draft.Model_Number} onChange={(event) => update('Model_Number', event.target.value)} placeholder="Optional" /></Field>
-    <Field label="SKU"><input value={draft.SKU} onChange={(event) => update('SKU', event.target.value)} placeholder="Optional internal code" /></Field>
-    <Field label="Condition"><select value={draft.Condition} onChange={(event) => update('Condition', event.target.value)}><option>Brand New</option><option>Used</option><option>Refurbished</option><option>Open Box</option></select></Field>
-    <Field label="Publishing status"><select value={draft.Status} onChange={(event) => update('Status', event.target.value)}><option>Active</option><option>Draft</option><option>Out of stock</option><option>Archived</option></select></Field>
+    <Field label="Condition"><select value={draft.Condition} onChange={(event) => update('Condition', event.target.value)}><option value="">Confirm condition</option>{draft.Condition && !['Brand New', 'Used', 'Refurbished', 'Open Box'].includes(draft.Condition) && <option>{draft.Condition}</option>}<option>Brand New</option><option>Used</option><option>Refurbished</option><option>Open Box</option></select></Field>
+    <Field label="Publishing status"><select value={draft.Status} onChange={(event) => update('Status', event.target.value)}><option>Active</option><option>Draft</option><option>Out of stock</option><option>Archived</option><option>Inactive</option><option>Hidden</option></select></Field>
     <Field label="Storefront promotion"><select value={draft.Featured} onChange={(event) => update('Featured', event.target.value)}><option value="">Standard product</option><option value="Yes">Featured product</option><option value="New">New arrival</option><option value="Deal">Best deal</option></select></Field>
-    <Field label="Description" help="Optional. This appears on the product page." wide><textarea rows="5" value={draft.Description} onChange={(event) => update('Description', event.target.value)} placeholder="Describe the product in clear, customer-friendly language." /></Field>
+    <details className="editor-extra product-field--wide"><summary>More details: model, SKU and description</summary><div className="product-form-grid"><Field label="Model number"><input value={draft.Model_Number} onChange={(event) => update('Model_Number', event.target.value)} placeholder="Optional" /></Field>
+    <Field label="SKU"><input value={draft.SKU} onChange={(event) => update('SKU', event.target.value)} placeholder="Optional internal code" /></Field>
+    <Field label="Description" help="Optional. This appears on the product page." wide><textarea rows="5" value={draft.Description} onChange={(event) => update('Description', event.target.value)} placeholder="Describe the product in clear, customer-friendly language." /></Field></div></details>
   </div></section>;
 }
 
-function PricingStep({ draft, update, errors }) {
+function PricingStep({ draft, update, errors, quick }) {
   const setVariant = (index, field, value) => update('variants', draft.variants.map((item, itemIndex) => itemIndex === index ? { ...item, [field]: value } : item));
   const removeVariant = (index) => update('variants', draft.variants.length === 1 ? [blankVariant()] : draft.variants.filter((_, itemIndex) => itemIndex !== index));
-  return <section className="product-step"><div className="product-step__intro"><DollarSign size={20} /><div><h3>Options, price and stock</h3><p>This entire step is optional. Add one row per combination; a row can contain several colours.</p></div></div><div className="variant-builder"><div className="variant-builder__heading"><div><Layers3 size={18} /><span><strong>Product options</strong><small>Prices are optional. Multiple colours are saved as a comma-separated value.</small></span></div><button type="button" onClick={() => update('variants', [...draft.variants, blankVariant()])}><Plus size={15} /> Add option</button></div>
-    {draft.variants.map((variant, index) => <article className="variant-row" key={index}><header><strong>Option {index + 1}</strong><span>{variant.stockQty === '' ? 'Stock not set' : safeNumber(variant.stockQty) > 0 ? `${Math.floor(safeNumber(variant.stockQty))} in stock` : 'Out of stock'}</span><button type="button" onClick={() => removeVariant(index)} aria-label={`Remove option ${index + 1}`}><Trash2 size={15} /></button></header><div>
+  return <section className="product-step"><div className="product-step__intro"><DollarSign size={20} /><div><h3>Options, price and stock</h3><p>Enter price and stock below. Add options only when storage, colour or price differs. Blank stock means unknown; 0 means sold out.</p></div></div><div className="variant-builder"><div className="variant-builder__heading"><div><Layers3 size={18} /><span><strong>Product options</strong><small>Prices are optional. Multiple colours are saved as a comma-separated value.</small></span></div><button type="button" onClick={() => update('variants', [...draft.variants, blankVariant()])}><Plus size={15} /> Add option</button></div>
+    {draft.variants.map((variant, index) => <article className="variant-row" key={index}><header><strong>{[variant.ram, variant.rom, variant.color].filter(Boolean).join(" / ") || "Option " + (index + 1)}</strong><span>{variant.stockQty === '' ? 'Stock not set' : safeNumber(variant.stockQty) > 0 ? `${Math.floor(safeNumber(variant.stockQty))} in stock` : 'Out of stock'}</span><button type="button" onClick={() => removeVariant(index)} aria-label={`Remove option ${index + 1}`}><Trash2 size={15} /></button></header><div>
+      <Field label="Regular price (LKR)" error={errors[`variant-${index}`]} help="Optional"><input type="number" min="0" value={variant.price} onChange={(event) => setVariant(index, 'price', event.target.value)} placeholder="Optional" /></Field>
+      <Field label="Offer price (LKR)" help="Optional"><input type="number" min="0" value={variant.discountPrice} onChange={(event) => setVariant(index, 'discountPrice', event.target.value)} placeholder="Optional" /></Field>
+      <Field label="Stock quantity" error={errors[`variant-${index}`]} help="Leave empty when stock is unknown."><input type="number" min="0" step="1" value={variant.stockQty} onChange={(event) => setVariant(index, 'stockQty', event.target.value)} placeholder="Optional" /></Field>
+      {!quick && <>
       <Field label="RAM"><SuggestionInput listId={`product-ram-suggestions-${index}`} value={variant.ram} onChange={(value) => setVariant(index, 'ram', value)} options={ramOptions} placeholder="Type RAM" /></Field>
       <Field label="Storage"><SuggestionInput listId={`product-storage-suggestions-${index}`} value={variant.rom} onChange={(value) => setVariant(index, 'rom', value)} options={storageOptions} placeholder="Type storage" /></Field>
       <Field label="Colour" group help="Type any colour name and press Enter. Add as many colours as needed."><ColourInput listId={`product-colour-suggestions-${index}`} value={variant.color} onChange={(value) => setVariant(index, 'color', value)} /></Field>
       <Field label="Variant SKU"><input value={variant.sku} onChange={(event) => setVariant(index, 'sku', event.target.value)} placeholder="Optional" /></Field>
-      <Field label="Regular price (LKR)" error={errors[`variant-${index}`]} help="Optional"><input type="number" min="0" value={variant.price} onChange={(event) => setVariant(index, 'price', event.target.value)} placeholder="Optional" /></Field>
-      <Field label="Offer price (LKR)" help="Optional"><input type="number" min="0" value={variant.discountPrice} onChange={(event) => setVariant(index, 'discountPrice', event.target.value)} placeholder="Optional" /></Field>
-      <Field label="Stock quantity" error={errors[`variant-${index}`]} help="Leave empty when stock is unknown."><input type="number" min="0" step="1" value={variant.stockQty} onChange={(event) => setVariant(index, 'stockQty', event.target.value)} placeholder="Optional" /></Field>
+      </>}
     </div></article>)}
   </div></section>;
 }
 
-function MediaStep({ draft, update, errors, accessKey }) {
+function MediaStep({ draft, update, errors, accessKey, onUploadingChange }) {
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState('');
+  const [imageUrl, setImageUrl] = useState('');
   const removeImage = (index) => update('images', draft.images.filter((_, itemIndex) => itemIndex !== index));
   const makePrimary = (index) => update('images', [draft.images[index], ...draft.images.filter((_, itemIndex) => itemIndex !== index)]);
   async function upload(event) {
@@ -284,7 +281,7 @@ function MediaStep({ draft, update, errors, accessKey }) {
     if (!files.length) return;
     const available = 8 - draft.images.length;
     if (available <= 0) { setUploadError('The gallery already has its maximum of eight images.'); return; }
-    setUploading(true); setUploadError('');
+    setUploading(true); onUploadingChange(true); setUploadError('');
     const uploaded = [];
     try {
       for (const file of files.slice(0, available)) {
@@ -296,9 +293,9 @@ function MediaStep({ draft, update, errors, accessKey }) {
     } catch (error) {
       if (uploaded.length) update('images', [...draft.images, ...uploaded].slice(0, 8));
       setUploadError(`${error.message}${uploaded.length ? ` ${uploaded.length} earlier image${uploaded.length === 1 ? '' : 's'} finished uploading.` : ''}`);
-    } finally { setUploading(false); }
+    } finally { setUploading(false); onUploadingChange(false); }
   }
-  return <section className="product-step"><div className="product-step__intro"><ImageIcon size={20} /><div><h3>Product images</h3><p>Images are optional and save directly to Google Drive. The first image is the storefront cover.</p><a className="drive-folder-link" href={IMAGE_FOLDER_URL} target="_blank" rel="noreferrer">Open Drive image folder <ArrowRight size={13} /></a></div></div>{errors.images && <p className="product-step-error"><CircleAlert size={15} />{errors.images}</p>}{uploadError && <p className="product-step-error" role="alert"><CircleAlert size={15} />{uploadError}</p>}<label className={`drive-upload-zone${uploading ? ' is-uploading' : ''}`}><input type="file" accept="image/jpeg,image/png,image/webp" multiple disabled={uploading || draft.images.length >= 8} onChange={upload} /><span>{uploading ? <LoaderCircle className="spin" size={25} /> : <UploadCloud size={25} />}</span><strong>{uploading ? 'Uploading to Google Drive...' : 'Choose product images'}</strong><small>JPG, PNG or WebP · up to 5 MB each · {draft.images.length}/8 saved</small></label><div className="image-builder">{draft.images.map((image, index) => <article key={`${image}-${index}`}><div className="image-builder__preview"><SmartImage src={image || PLACEHOLDER_IMAGE} alternatives={draft.images} alt="" /></div><div><span>{index === 0 ? 'Primary image' : `Gallery image ${index + 1}`}</span><small>{index === 0 ? 'Shown on product cards and search results.' : 'Shown in the product gallery.'}</small>{index > 0 && <button type="button" className="image-make-primary" onClick={() => makePrimary(index)}>Make primary</button>}</div><button type="button" onClick={() => removeImage(index)} aria-label={`Remove image ${index + 1}`}><Trash2 size={15} /></button></article>)}</div>{!draft.images.length && <div className="builder-empty"><ImageIcon size={27} /><p>No product images yet</p><span>You can save now and add images later.</span></div>}</section>;
+  return <section className="product-step"><div className="product-step__intro"><ImageIcon size={20} /><div><h3>Product images</h3><p>Images are optional and save directly to Google Drive. The first image is the storefront cover.</p></div></div>{errors.images && <p className="product-step-error"><CircleAlert size={15} />{errors.images}</p>}{uploadError && <p className="product-step-error" role="alert"><CircleAlert size={15} />{uploadError}</p>}<label className={`drive-upload-zone${uploading ? ' is-uploading' : ''}`}><input type="file" accept="image/jpeg,image/png,image/webp" multiple disabled={uploading || draft.images.length >= 8} onChange={upload} /><span>{uploading ? <LoaderCircle className="spin" size={25} /> : <UploadCloud size={25} />}</span><strong>{uploading ? 'Uploading to Google Drive...' : 'Choose product images'}</strong><small>JPG, PNG or WebP · up to 5 MB each · {draft.images.length}/8 saved</small></label><div className="image-url-entry"><label>Or paste an image link<input type="url" value={imageUrl} onChange={event => setImageUrl(event.target.value)} placeholder="https://..." /></label><button type="button" disabled={uploading || draft.images.length >= 8 || !imageUrl.trim()} onClick={() => { if (!/^https:\/\//i.test(imageUrl.trim())) { setUploadError('Use an https:// image link.'); return; } update('images', [...draft.images, imageUrl.trim()]); setImageUrl(''); setUploadError(''); }}>Add image link</button></div><div className="image-builder">{draft.images.map((image, index) => <article key={`${image}-${index}`}><div className="image-builder__preview"><SmartImage src={image || PLACEHOLDER_IMAGE} alternatives={draft.images} alt="" /></div><div><span>{index === 0 ? 'Primary image' : `Gallery image ${index + 1}`}</span><small>{index === 0 ? 'Shown on product cards and search results.' : 'Shown in the product gallery.'}</small>{index > 0 && <button type="button" className="image-make-primary" onClick={() => makePrimary(index)}>Make primary</button>}</div><button type="button" onClick={() => removeImage(index)} aria-label={`Remove image ${index + 1}`}><Trash2 size={15} /></button></article>)}</div>{!draft.images.length && <div className="builder-empty"><ImageIcon size={27} /><p>No product images yet</p><span>You can save now and add images later.</span></div>}</section>;
 }
 
 function ReviewStep({ draft, errors }) {
@@ -311,77 +308,155 @@ function ReviewStep({ draft, errors }) {
   </section>;
 }
 
-function ProductEditor({ product, isNew, accessKey, choices, existingIds, onClose, onSaved }) {
+function ProductEditor({ product, isNew, quick, accessKey, choices, existingIds, onClose, onSaved }) {
   const dialog = useRef(null);
-  const recovered = isNew && !product ? loadRecoveredDraft() : null;
+  const [recovered, setRecovered] = useState(() => isNew && !product ? loadRecoveredDraft() : null);
   const [draft, setDraft] = useState(() => {
-    const initialDraft = recovered || productToDraft(product);
-    if (isNew && !/^[A-Z]{16}$/.test(clean(initialDraft.Product_ID))) initialDraft.Product_ID = uniqueRandomId(existingIds);
-    return initialDraft;
+    const value = recovered || productToDraft(product);
+    if (isNew) { value.Product_ID = uniqueRandomId(existingIds); delete value._revision; }
+    return value;
   });
   const initial = useRef(JSON.stringify(draft));
-  const [stepIndex, setStepIndex] = useState(0);
   const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const [error, setError] = useState('');
+  const [showAll, setShowAll] = useState(!quick);
   const errors = validateDraft(draft);
   const dirty = JSON.stringify(draft) !== initial.current;
-  useEffect(() => { dialog.current?.showModal(); return () => dialog.current?.close(); }, []);
-  useEffect(() => { if (!isNew || !dirty) return undefined; const timeout = setTimeout(() => { try { localStorage.setItem(DRAFT_KEY, JSON.stringify(draft)); } catch { /* Draft recovery is optional. */ } }, 450); return () => clearTimeout(timeout); }, [draft, dirty, isNew]);
-  useEffect(() => { const warn = (event) => { if (dirty) { event.preventDefault(); event.returnValue = ''; } }; window.addEventListener('beforeunload', warn); return () => window.removeEventListener('beforeunload', warn); }, [dirty]);
-  const update = (field, value) => setDraft((current) => ({ ...current, [field]: value }));
-  const regenerateId = () => update('Product_ID', uniqueRandomId(existingIds));
-  const requestClose = () => { if (!dirty || window.confirm(isNew ? 'Close the editor? Your draft will remain available for recovery.' : 'Close and discard these unsaved changes?')) onClose(); };
-  async function publish() {
-    if (Object.keys(errors).length) {
-      setError('Please complete the required fields or correct the highlighted values before saving.');
-      const identityError = errors.Product_Name || errors.Product_ID || errors.Brand || errors.Category || errors.Product_Type;
-      setStepIndex(identityError ? 0 : errors.images ? 2 : 1);
-      return;
-    }
+  const locked = saving || uploading;
+  useEffect(() => { const element = dialog.current; element?.showModal(); return () => element?.close(); }, []);
+  useEffect(() => {
+    if (!isNew || !dirty) return;
+    const timeout = setTimeout(() => { try { localStorage.setItem(DRAFT_KEY, JSON.stringify(draft)); } catch { /* Storage may be unavailable. */ } }, 450);
+    return () => clearTimeout(timeout);
+  }, [draft, dirty, isNew]);
+  useEffect(() => { const warn = event => { if (dirty || locked) { event.preventDefault(); event.returnValue = ''; } }; window.addEventListener('beforeunload', warn); return () => window.removeEventListener('beforeunload', warn); }, [dirty, locked]);
+  const update = (field, value) => setDraft(current => ({ ...current, [field]: value }));
+  const requestClose = () => {
+    if (locked) return;
+    if (!isNew && dirty && !window.confirm('Discard these unsaved changes?')) return;
+    if (isNew && dirty) { try { localStorage.setItem(DRAFT_KEY, JSON.stringify(draft)); } catch { if (!window.confirm('Draft storage is unavailable. Close without saving?')) return; } }
+    onClose();
+  };
+  async function publish(addAnother = false) {
+    if (locked) return;
+    if (Object.keys(errors).length) { setShowAll(true); setError(Object.values(errors).join(' ')); return; }
     setSaving(true); setError('');
     try {
-      const payload = productPayload(draft);
-      await saveProductToSheet(payload, accessKey, isNew);
-      try { localStorage.removeItem(DRAFT_KEY); } catch { /* Draft recovery is optional. */ }
-      onSaved(payload, `${draft.Product_Name} was saved to Google Sheets.`);
-    } catch (saveError) { setError(saveError.message); }
-    finally { setSaving(false); }
+      const result = await saveProductToSheet(productPayload(draft), accessKey, isNew);
+      if (!result.product) throw new Error('Saved, but the inventory response was incomplete. Close and refresh to check the saved product.');
+      if (isNew) { try { localStorage.removeItem(DRAFT_KEY); } catch { /* Optional storage. */ } }
+      onSaved(result.product, draft.Product_Name + ' saved to Google Sheets.', addAnother);
+    } catch (saveError) { setError(saveError.message); setSaving(false); }
   }
-  const stepProps = { draft, update, errors, accessKey };
-  return <dialog ref={dialog} className="advanced-product-editor" aria-labelledby="advanced-product-editor-title" onCancel={(event) => { event.preventDefault(); requestClose(); }}><div className="advanced-product-editor__shell"><header className="advanced-product-editor__header"><div><span className="admin-kicker">Simple product editor</span><h2 id="advanced-product-editor-title">{isNew ? product ? 'Duplicate product' : 'Add a new product' : `Edit ${product.Product_Name}`}</h2><p>{dirty ? isNew ? 'Draft saved in this browser' : 'You have unsaved changes' : 'Ready to edit'}</p></div><button type="button" onClick={requestClose} aria-label="Close product editor"><X size={21} /></button></header><nav className="product-editor-steps" aria-label="Product editor sections">{steps.map((step, index) => { const Icon = step.icon; return <button type="button" key={step.id} className={index === stepIndex ? 'is-active' : index < stepIndex ? 'is-done' : ''} onClick={() => setStepIndex(index)}><span>{index < stepIndex ? <Check size={15} /> : <Icon size={15} />}</span><small>Step {index + 1}</small><strong>{step.label}</strong></button>; })}</nav>{recovered && <div className="draft-recovered"><Sparkles size={16} /><span>Your unfinished product draft was recovered.</span><button type="button" onClick={() => { const fresh = blankProduct(); fresh.Product_ID = uniqueRandomId(existingIds); setDraft(fresh); initial.current = JSON.stringify(fresh); localStorage.removeItem(DRAFT_KEY); }}>Start fresh</button></div>}<div className="advanced-product-editor__body"><div className="product-editor-workspace">{stepIndex === 0 && <BasicsStep {...stepProps} isNew={isNew} choices={choices} regenerateId={regenerateId} />}{stepIndex === 1 && <PricingStep {...stepProps} />}{stepIndex === 2 && <MediaStep {...stepProps} />}{stepIndex === 3 && <ReviewStep {...stepProps} />}{error && <p className="admin-error" role="alert">{error}</p>}</div></div><footer className="advanced-product-editor__footer"><div><button type="button" className="admin-button admin-button--secondary" onClick={requestClose}>{isNew ? 'Save draft & close' : 'Discard & close'}</button></div><div>{stepIndex > 0 && <button type="button" className="admin-button admin-button--secondary" onClick={() => setStepIndex((value) => value - 1)}><ArrowLeft size={15} /> Back</button>}{stepIndex < steps.length - 1 ? <button type="button" className="admin-button" onClick={() => setStepIndex((value) => value + 1)}>Continue <ArrowRight size={15} /></button> : <button type="button" className="admin-button admin-button--publish" onClick={publish} disabled={saving}><Save size={16} />{saving ? 'Saving...' : 'Save to Google Sheets'}</button>}</div></footer></div></dialog>;
+  const props = { draft, update, errors, accessKey, onUploadingChange: setUploading };
+  return <dialog ref={dialog} className={"advanced-product-editor daily-editor" + (!showAll ? " quick-editor" : "")} aria-labelledby="advanced-product-editor-title" onCancel={event => { event.preventDefault(); requestClose(); }}><div className="advanced-product-editor__shell">
+    <header className="advanced-product-editor__header"><div><span className="admin-kicker">{quick ? 'Daily price & stock update' : 'Product editor'}</span><h2 id="advanced-product-editor-title">{isNew ? product ? 'Duplicate product' : 'Add a new product' : product.Product_Name}</h2><p>{dirty ? isNew ? 'Draft recovery is available in this browser' : 'Unsaved changes' : 'Ready to edit'}</p></div><button type="button" disabled={locked} onClick={requestClose} aria-label="Close product editor"><X size={21} /></button></header>
+    {recovered && <div className="draft-recovered"><Sparkles size={16} /><span>Your unfinished draft was recovered.</span><button type="button" disabled={locked} onClick={() => { const fresh = blankProduct(); fresh.Product_ID = uniqueRandomId(existingIds); setDraft(fresh); initial.current = JSON.stringify(fresh); setRecovered(null); try { localStorage.removeItem(DRAFT_KEY); } catch {} }}>Start fresh</button></div>}
+    <div className="advanced-product-editor__body"><div className="product-editor-workspace">
+      {error && <p className="admin-error" role="alert">{error}</p>}
+      <fieldset className="editor-fields" disabled={locked}>
+        {showAll && <><div className="product-presets"><span>Start with</span>{[['Phone', 'Mobile', 'Smartphone'], ['Accessory', 'Accessories', 'Charger'], ['Tablet', 'Tablets', 'Tablet'], ['Watch', 'Wearables', 'Smartwatch'], ['Laptop', 'Laptops', 'Laptop']].map(([label, category, type]) => <button key={label} type="button" aria-pressed={draft.Category === category} onClick={() => setDraft(current => ({ ...current, Category: category, Product_Type: type }))}>{label}</button>)}</div><BasicsStep {...props} isNew={isNew} choices={choices} regenerateId={() => update('Product_ID', uniqueRandomId(existingIds))} /></>}
+        <PricingStep {...props} quick={!showAll} />
+        {!showAll && <><Field label="Publishing status"><select value={draft.Status} onChange={event => update('Status', event.target.value)}>{['Active', 'Draft', 'Out of stock', 'Archived', 'Inactive', 'Hidden'].map(value => <option key={value}>{value}</option>)}</select></Field><button type="button" className="admin-button admin-button--secondary" onClick={() => setShowAll(true)}>Edit all product details</button></>}
+        {showAll && <><details className="editor-extra"><summary>Images <span>{draft.images.length} / 8</span></summary><MediaStep {...props} /></details><details className="editor-extra"><summary>Specifications & product highlights</summary><div className="product-form-grid">{[['Highlights', 'Highlights'], ['Display_Details', 'Display'], ['Performance_Details', 'Performance'], ['Camera_Details', 'Camera'], ['Battery_Details', 'Battery'], ['Connectivity_Details', 'Connectivity'], ['In_The_Box', 'In the box']].map(([key, label]) => <Field key={key} label={label}><textarea rows="3" value={draft[key]} onChange={event => update(key, event.target.value)} /></Field>)}<Field label="GSMArena link"><input type="url" value={draft.GSM_Arena_URL} onChange={event => update('GSM_Arena_URL', event.target.value)} /></Field></div></details><details className="editor-extra"><summary>Preview & optional details</summary><ReviewStep {...props} /></details></>}
+      </fieldset>
+    </div></div>
+    <footer className="advanced-product-editor__footer"><button type="button" className="admin-button admin-button--secondary" disabled={locked} onClick={requestClose}>{isNew ? 'Keep draft & close' : 'Cancel'}</button><div>{isNew && <button type="button" className="admin-button admin-button--secondary" disabled={locked} onClick={() => publish(true)}>Save & add another</button>}<button type="button" className="admin-button admin-button--publish" disabled={locked} onClick={() => publish()}><Save size={16} />{saving ? 'Saving...' : uploading ? 'Uploading images...' : 'Save product'}</button></div></footer>
+  </div></dialog>;
 }
 
-export default function ProductManager({ products, accessKey, onChanged, onMessage }) {
+const isActive = product => (product.Status || 'Active').toLowerCase() === 'active';
+const stockOf = product => product.Stock_Qty === '' || product.Stock_Qty == null ? null : Number(product.Stock_Qty);
+const updatedToday = product => {
+  const date = new Date(product.Timestampup || product.Timestamp);
+  return !Number.isNaN(date.valueOf()) && date.toLocaleDateString('en-CA', { timeZone: 'Asia/Colombo' }) === new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Colombo' });
+};
+const updatedLabel = product => {
+  const date = new Date(product.Timestampup || product.Timestamp);
+  return Number.isNaN(date.valueOf()) ? 'Not recorded' : date.toLocaleString('en-GB', { timeZone: 'Asia/Colombo', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+};
+
+export default function ProductManager({ products, accessKey, onChanged, onMessage, onBusyChange, refreshing }) {
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState('All');
   const [category, setCategory] = useState('All');
+  const [sort, setSort] = useState('updated');
+  const [page, setPage] = useState(1);
   const [editing, setEditing] = useState(null);
   const [error, setError] = useState('');
-  const [archiving, setArchiving] = useState('');
-  const configured = Boolean(CONFIG.adminApiUrl);
+  const [saving, setSaving] = useState(false);
+  const [selected, setSelected] = useState([]);
+  const [bulkStatus, setBulkStatus] = useState('Active');
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const locked = saving || refreshing;
+  useEffect(() => { onBusyChange(Boolean(editing || saving)); return () => onBusyChange(false); }, [editing, saving, onBusyChange]);
+  useEffect(() => { setPage(1); setSelected([]); }, [query, status, category, sort]);
   const choices = useMemo(() => ({
-    brands: mergeOptions(brandOptions, products.map((item) => item.Brand)),
-    categories: mergeOptions(categories, products.map((item) => item.Category || item.category)),
-    productTypes: mergeOptions(productTypes, products.map((item) => item.Product_Type)),
-    warranties: mergeOptions(warranties, products.map((item) => item.Warranty)),
+    brands: mergeOptions(brandOptions, products.map(item => item.Brand)),
+    categories: mergeOptions(categories, products.map(item => item.Category || item.category)),
+    productTypes: mergeOptions(productTypes, products.map(item => item.Product_Type)),
+    warranties: mergeOptions(warranties, products.map(item => item.Warranty)),
   }), [products]);
-  const categoryOptions = useMemo(() => ['All', ...new Set(products.map((item) => item.category || item.Category).filter(Boolean))], [products]);
-  const filtered = useMemo(() => products.filter((item) => {
-    const matchesQuery = `${item.Product_ID} ${item.Product_Name} ${item.Brand} ${item.SKU}`.toLowerCase().includes(query.trim().toLowerCase());
-    const matchesStatus = status === 'All' || (status === 'Active' ? /active/i.test(item.Status) : status === 'Out of stock' ? item.Stock_Qty === 0 || /out of stock/i.test(item.Status) : new RegExp(status, 'i').test(item.Status));
-    return matchesQuery && matchesStatus && (category === 'All' || (item.category || item.Category) === category);
-  }).sort((a, b) => a.Product_Name.localeCompare(b.Product_Name)).slice(0, 250), [products, query, status, category]);
-  const stats = {
-    active: products.filter((item) => /active/i.test(item.Status)).length,
-    low: products.filter((item) => item.Stock_Qty !== null && item.Stock_Qty <= 3).length,
-    featured: products.filter((item) => item.Featured).length,
-  };
-  async function archive(product) {
-    if (!window.confirm(`Archive "${product.Product_Name}"? It stays in Google Sheets and can be restored by editing its status.`)) return;
-    setArchiving(product.Product_ID); setError('');
-    try { await archiveProductInSheet(product.Product_ID, accessKey); onMessage(`${product.Product_Name} was archived.`); onChanged({ ...product, Status: 'Archived' }); }
-    catch (archiveError) { setError(archiveError.message); }
-    finally { setArchiving(''); }
+  const filtered = useMemo(() => products.filter(item => {
+    const matchesQuery = [item.Product_ID, item.Product_Name, item.Brand, item.SKU, ...(item.variants || []).map(variant => variant.sku)].join(' ').toLowerCase().includes(query.trim().toLowerCase());
+    const stock = stockOf(item);
+    const matchesStatus = status === 'All' || (status === 'Active' ? isActive(item)
+      : status === 'Low stock' ? stock !== null && stock > 0 && stock <= 3 && isActive(item)
+      : status === 'Out of stock' ? stock === 0 || item.Status === 'Out of stock'
+      : status === 'Updated today' ? updatedToday(item)
+      : status === 'Missing price' ? !getPricing(item).current
+      : status === 'Unknown stock' ? stock === null
+      : item.Status === status);
+    return matchesQuery && matchesStatus && (category === 'All' || (item.Category || item.category) === category);
+  }).sort((a, b) => sort === 'name' ? a.Product_Name.localeCompare(b.Product_Name)
+    : sort === 'stock' ? (stockOf(a) ?? Infinity) - (stockOf(b) ?? Infinity)
+    : sort === 'price' ? getPricing(a).current - getPricing(b).current
+    : (Date.parse(b.Timestampup) || 0) - (Date.parse(a.Timestampup) || 0) || a.Product_Name.localeCompare(b.Product_Name)), [products, query, status, category, sort]);
+  const totalPages = Math.max(1, Math.ceil(filtered.length / 25));
+  const currentPage = Math.min(page, totalPages);
+  const visible = filtered.slice((currentPage - 1) * 25, currentPage * 25);
+  const selection = products.filter(product => selected.includes(product.Product_ID));
+  const allPageSelected = visible.length > 0 && visible.every(product => selected.includes(product.Product_ID));
+  const changePage = next => { setPage(next); setSelected([]); };
+  const stats = [
+    ['All', 'All products', products.length, Package],
+    ['Active', 'Live products', products.filter(isActive).length, Check],
+    ['Low stock', 'Low stock', products.filter(item => isActive(item) && stockOf(item) > 0 && stockOf(item) <= 3).length, CircleAlert],
+    ['Updated today', 'Updated today', products.filter(updatedToday).length, Sparkles],
+  ];
+  async function updateStatuses(items, nextStatus) {
+    if (!items.length || locked) return;
+    if (!window.confirm('Set ' + items.length + ' product(s) to ' + nextStatus + '? ' + (nextStatus === 'Active' ? 'They will be visible on the storefront.' : nextStatus === 'Out of stock' ? 'They will remain visible as unavailable.' : 'They will be hidden from the storefront.'))) return;
+    setSaving(true); setError('');
+    try {
+      const result = await setProductStatuses(items, nextStatus, accessKey);
+      result.products.forEach(onChanged);
+      setSelected([]); onMessage(items.length + ' product(s) changed to ' + nextStatus + '.');
+    } catch (error) { setError(error.message + ' Refresh inventory before retrying.'); }
+    finally { setSaving(false); }
   }
-  return <section className="smart-product-library" id="product-library" aria-labelledby="product-library-title"><header className="smart-product-library__header"><div><span className="admin-kicker">Your live inventory</span><h2 id="product-library-title">Products <span>{products.length}</span></h2><p>Add or update a product in four simple steps.</p></div><button className="admin-button admin-button--new" onClick={() => setEditing({ product: null, isNew: true })}><PackagePlus size={17} /> Add new product</button></header><div className="product-library-stats"><article><Package size={18} /><span><strong>{products.length}</strong>Total products</span></article><article><Check size={18} /><span><strong>{stats.active}</strong>Active</span></article><article><CircleAlert size={18} /><span><strong>{stats.low}</strong>Low / no stock</span></article><article><Sparkles size={18} /><span><strong>{stats.featured}</strong>Featured</span></article></div>{!configured && <div className="product-setup-notice"><CircleAlert size={19} /><div><strong>Google Sheets is not connected.</strong><p>Add <code>VITE_GOOGLE_APPS_SCRIPT_URL</code> to <code>.env</code>.</p></div></div>}{error && <p className="admin-error" role="alert">{error}</p>}<div className="product-library-toolbar"><div className="admin-search"><Search size={18} /><input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search name, ID, brand or SKU..." aria-label="Search products" />{query && <button type="button" onClick={() => setQuery('')} aria-label="Clear product search"><X size={15} /></button>}</div><select value={category} onChange={(event) => setCategory(event.target.value)} aria-label="Filter product category">{categoryOptions.map((item) => <option key={item}>{item === 'All' ? 'All categories' : item}</option>)}</select><select value={status} onChange={(event) => setStatus(event.target.value)} aria-label="Filter product status"><option>All</option><option>Active</option><option>Draft</option><option>Out of stock</option><option>Archived</option></select></div>{filtered.length ? <div className="smart-product-table-wrap"><table className="smart-product-table"><thead><tr><th>Product</th><th>Category</th><th>Price</th><th>Stock</th><th>Status</th><th><span className="sr-only">Actions</span></th></tr></thead><tbody>{filtered.map((product) => { const pricing = getPricing(product); return <tr key={product.Product_ID}><td><div className="smart-product-identity"><span><SmartImage src={product.Image_URL1 || product.images?.[0] || PLACEHOLDER_IMAGE} alternatives={product.images} alt="" /></span><div><strong>{product.Product_Name}</strong><small>{product.Product_ID} · {product.Brand || 'No brand'}</small></div></div></td><td>{product.category || product.Category}</td><td><strong>{pricing.current ? formatPrice(pricing.current) : 'Ask for price'}</strong>{pricing.discounted && <small><del>{formatPrice(pricing.regular)}</del></small>}</td><td><span className={product.Stock_Qty !== null && product.Stock_Qty <= 3 ? 'is-low-stock' : ''}>{product.Stock_Qty ?? 'Unknown'}</span></td><td><span className={`admin-status ${/active/i.test(product.Status) ? 'admin-status--visible' : 'admin-status--hidden'}`}>{product.Status || 'Active'}</span></td><td><div className="smart-product-actions"><button type="button" onClick={() => setEditing({ product, isNew: false })} title="Edit product"><Pencil size={15} /><span>Edit</span></button><button type="button" onClick={() => setEditing({ product: { ...product, Product_ID: '', Product_Name: `${product.Product_Name} Copy` }, isNew: true })} title="Duplicate product"><Copy size={15} /></button><button type="button" className="is-danger" onClick={() => archive(product)} disabled={!configured || archiving === product.Product_ID || /archived/i.test(product.Status)} title="Archive product"><Archive size={15} /></button></div></td></tr>; })}</tbody></table></div> : <div className="smart-product-empty"><Search size={31} /><h3>No matching products</h3><p>Clear the filters or create a new catalog item.</p><button type="button" onClick={() => { setQuery(''); setStatus('All'); setCategory('All'); }}>Clear filters</button></div>}<footer className="smart-product-library__footer"><span>Showing {filtered.length} of {products.length} products</span><span><Box size={14} /> Google Sheets remains the catalog source of truth</span></footer>{editing && <ProductEditor key={`${editing.product?.Product_ID || 'new'}-${editing.isNew}`} product={editing.product} isNew={editing.isNew} accessKey={accessKey} choices={choices} existingIds={products.map((item) => item.Product_ID)} onClose={() => setEditing(null)} onSaved={(payload, message) => { setEditing(null); onMessage(message); onChanged(payload); }} />}</section>;
+  function exportInventory() {
+    const headers = ['Product ID', 'Name', 'Brand', 'Category', 'Status', 'Price LKR', 'Stock', 'Updated'];
+    const cell = value => '"' + String(value ?? '').replace(/^[=+@-]/, "'" + '$&').replace(/"/g, '""') + '"';
+    const csv = [headers, ...filtered.map(product => [product.Product_ID, product.Product_Name, product.Brand, product.Category || product.category, product.Status, getPricing(product).current || '', stockOf(product), product.Timestampup])].map(row => row.map(cell).join(',')).join('\r\n');
+    const url = URL.createObjectURL(new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' }));
+    const link = document.createElement('a'); link.href = url; link.download = 'laaba-inventory-' + new Date().toISOString().slice(0, 10) + '.csv'; link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+  return <section className="smart-product-library daily-library" aria-labelledby="product-library-title">
+    <div className="inventory-command"><h2 id="product-library-title">Products <span>{products.length}</span></h2><div><button className="export-inventory" onClick={exportInventory} disabled={!filtered.length} aria-label="Export view"><Download size={18} /></button><button className="add-inventory" disabled={locked} onClick={() => setEditing({ product: null, isNew: true, key: Date.now() })} aria-label="Add new product"><Plus size={19} /> Add product</button></div></div>
+    <div className="inventory-tabs" aria-label="Inventory views">{stats.map(([value, label, count]) => <button key={value} aria-pressed={status === value} onClick={() => setStatus(value)}>{label}<span>{count}</span></button>)}</div>
+    {error && <p className="admin-error" role="alert">{error}</p>}
+    <div className="product-library-toolbar"><div className="admin-search"><Search size={18} /><input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Search name, brand, ID or SKU" aria-label="Search products" />{query && <button onClick={() => setQuery('')} aria-label="Clear product search"><X size={15} /></button>}</div><button className="filter-toggle" aria-expanded={filtersOpen} onClick={() => setFiltersOpen(value => !value)}>Filters{category !== 'All' || status !== 'All' ? ' *' : ''}</button></div><div className="inventory-filter-panel" hidden={!filtersOpen}><select value={category} onChange={event => setCategory(event.target.value)} aria-label="Filter product category">{['All', ...new Set(products.map(item => item.Category || item.category).filter(Boolean))].map(item => <option key={item} value={item}>{item === 'All' ? 'All categories' : item}</option>)}</select><select value={status} onChange={event => setStatus(event.target.value)} aria-label="Filter product status">{['All', 'Active', 'Low stock', 'Out of stock', 'Unknown stock', 'Missing price', 'Updated today', 'Draft', 'Archived', 'Inactive', 'Hidden'].map(item => <option key={item} value={item}>{item === 'All' ? 'All statuses' : item}</option>)}</select><select value={sort} onChange={event => setSort(event.target.value)} aria-label="Sort products"><option value="updated">Recently updated</option><option value="name">Name A-Z</option><option value="stock">Lowest stock</option><option value="price">Lowest price</option></select></div>
+    {selection.length > 0 && <div className="inventory-bulk" role="region" aria-label="Selected products"><strong>{selection.length} selected</strong><label>Change status<select aria-label="Bulk publishing status" value={bulkStatus} onChange={event => setBulkStatus(event.target.value)}><option>Active</option><option>Draft</option><option>Out of stock</option><option>Archived</option></select></label><button className="admin-button" disabled={locked} onClick={() => updateStatuses(selection, bulkStatus)}>{saving ? 'Saving...' : 'Apply status'}</button><button className="admin-button admin-button--quiet" onClick={() => setSelected([])} disabled={saving}>Clear selection</button></div>}
+    {visible.length ? <><div className="inventory-list-meta"><span>{filtered.length} results</span><label><input type="checkbox" aria-label="Select this page" checked={allPageSelected} disabled={locked} onChange={event => setSelected(event.target.checked ? visible.map(product => product.Product_ID) : [])} /> Select page</label></div><div className="inventory-grid">{visible.map(product => { const price = getPricing(product); const stock = stockOf(product); return <article key={product.Product_ID} className={'inventory-card' + (selected.includes(product.Product_ID) ? ' is-selected' : '')} aria-label={product.Product_Name}>
+      <button className="inventory-photo" disabled={locked} onClick={() => setEditing({ product, isNew: false, key: Date.now() })} aria-label={'Open ' + product.Product_Name}><SmartImage src={product.images?.[0] || product.Image_URL1 || PLACEHOLDER_IMAGE} alternatives={product.images} alt={product.Product_Name} imageWidth={200} sizes="96px" /></button>
+      <div className="inventory-card-info"><button className="inventory-name" disabled={locked} onClick={() => setEditing({ product, isNew: false, key: Date.now() })}>{product.Product_Name}</button><span className="inventory-variant">{product.Brand}{product.variants?.length > 1 ? ' / ' + product.variants.length + ' variants' : product.variants?.[0] ? ' / ' + [product.variants[0].ram, product.variants[0].rom].filter(Boolean).join(' / ') : ''}</span><div className="inventory-price">{price.from && <small>From </small>}{price.current ? formatPrice(price.current) : 'Ask for price'}{price.discounted && <del>{formatPrice(price.regular)}</del>}</div></div>
+      <input className="inventory-select" type="checkbox" aria-label={'Select ' + product.Product_Name} checked={selected.includes(product.Product_ID)} disabled={locked} onChange={event => setSelected(current => event.target.checked ? [...current, product.Product_ID] : current.filter(id => id !== product.Product_ID))} />
+      <div className="inventory-card-bottom"><div className="inventory-availability"><span className={isActive(product) ? 'status-live' : ''}>{product.Status || 'Active'}</span><small className={stock !== null && stock <= 3 ? 'stock-low' : ''}>{stock === null ? 'Stock not set' : stock === 0 ? 'Sold out' : stock + ' in stock'}</small></div><button className="inventory-quick" disabled={locked} onClick={() => setEditing({ product, isNew: false, quick: true, key: Date.now() })} aria-label={'Quick update ' + product.Product_Name}><Pencil size={14} /> Price & stock</button><details className="product-more"><summary aria-label={'More actions for ' + product.Product_Name}>...</summary><div><button disabled={locked} onClick={event => { event.currentTarget.closest('details').open = false; setEditing({ product, isNew: false, key: Date.now() }); }}>Edit all details</button><button disabled={locked} onClick={event => { event.currentTarget.closest('details').open = false; setEditing({ product: { ...product, Product_ID: '', Product_Name: product.Product_Name + ' Copy', Status: 'Draft' }, isNew: true, key: Date.now() }); }}>Duplicate product</button><button disabled={locked || product.Status === 'Archived'} onClick={event => { event.currentTarget.closest('details').open = false; updateStatuses([product], 'Archived'); }}>Archive product</button><small>Updated {updatedLabel(product)}</small></div></details></div>
+    </article>; })}</div></> : <div className="smart-product-empty"><Package size={32} /><h3>{products.length ? 'No matching products' : 'Your new inventory starts here'}</h3><p>{products.length ? 'Try another search or clear your filters.' : 'Add your first product. The portal handles the sheet structure for you.'}</p>{products.length > 0 && <button onClick={() => { setQuery(''); setStatus('All'); setCategory('All'); }}>Clear filters</button>}</div>}
+    <footer className="smart-product-library__footer"><span>{filtered.length ? (currentPage - 1) * 25 + 1 : 0} - {Math.min(currentPage * 25, filtered.length)} of {filtered.length} products</span><div className="inventory-pagination"><button disabled={currentPage <= 1} onClick={() => changePage(currentPage - 1)} aria-label="Previous page"><ArrowLeft size={16} /></button><span>Page {currentPage} of {totalPages}</span><button disabled={currentPage >= totalPages} onClick={() => changePage(currentPage + 1)} aria-label="Next page"><ArrowRight size={16} /></button></div></footer>
+    {editing && <ProductEditor key={editing.key} {...editing} accessKey={accessKey} choices={choices} existingIds={products.map(item => item.Product_ID)} onClose={() => setEditing(null)} onSaved={(payload, message, addAnother) => { onMessage(message); onChanged(payload); setEditing(addAnother ? { product: null, isNew: true, key: Date.now() } : null); }} />}
+  </section>;
 }

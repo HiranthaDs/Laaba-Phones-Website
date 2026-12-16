@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowRight, ArrowUpRight, CheckCircle2, ChevronRight, LockKeyhole, LogOut,
@@ -10,6 +10,7 @@ import { useDocumentMeta } from '../hooks/useDocumentMeta';
 import { authenticateAdmin, fetchAdminProducts } from '../lib/adminApi';
 import { CONFIG } from '../config';
 import '../styles/admin.css';
+import '../styles/admin-workspace.css';
 
 function AdminLogin({ onAuthenticated }) {
   const [password, setPassword] = useState('');
@@ -30,24 +31,29 @@ function AdminLogin({ onAuthenticated }) {
   }
 
   return <main className="admin-login-page"><section className="admin-login-card">
-    <div className="admin-login-card__brand"><span><LockKeyhole size={26} /></span><div><strong>LAABA PHONES</strong><small>Product administration</small></div></div>
+    
     <div className="admin-login-card__copy"><span className="admin-kicker">Authorised team access</span><h1>Welcome back.</h1><p>Sign in to add products and keep the storefront catalog up to date.</p></div>
-    <form onSubmit={submit}><label><span>Admin password</span><div><LockKeyhole size={17} /><input type={show ? 'text' : 'password'} value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Enter your password" autoFocus autoComplete="current-password" /><button type="button" onClick={() => setShow((value) => !value)}>{show ? 'Hide' : 'Show'}</button></div></label>{error && <p className="admin-login-error" role="alert">{error}</p>}<button className="admin-login-submit" disabled={loading || !password}>{loading ? 'Checking access...' : 'Open admin portal'} <ArrowRight size={17} /></button></form>
-    <footer><span className={CONFIG.adminApiUrl ? 'is-live' : ''} />{CONFIG.adminApiUrl ? 'Protected by Google Apps Script' : 'Local setup mode - connect Apps Script to publish'}</footer>
+    {!CONFIG.adminApiUrl && <p className="admin-login-error" role="status">The new inventory is ready to connect. Deploy the supplied Code.gs file, then send the new deployment URL to finish setup.</p>}<form onSubmit={submit}><label><span>Admin password</span><div><LockKeyhole size={17} /><input type={show ? 'text' : 'password'} value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Enter your password" autoFocus autoComplete="current-password" /><button type="button" onClick={() => setShow((value) => !value)}>{show ? 'Hide' : 'Show'}</button></div></label>{error && <p className="admin-login-error" role="alert">{error}</p>}<button className="admin-login-submit" disabled={loading || !password || !CONFIG.adminApiUrl}>{loading ? 'Checking access...' : 'Open admin portal'} <ArrowRight size={17} /></button></form>
+    <footer><span className={CONFIG.adminApiUrl ? 'is-live' : ''} />{CONFIG.adminApiUrl ? 'Protected by Google Apps Script' : 'Awaiting the new Apps Script deployment'}</footer>
   </section></main>;
 }
 
 export default function Admin() {
-  const { products, loading, error, refreshing, retry, source, applyProductMutation } = useCatalog();
+  const { applyProductMutation } = useCatalog();
   const [accessKey, setAccessKey] = useState(() => sessionStorage.getItem('laaba-admin-access-key') || '');
   const [authState, setAuthState] = useState(() => sessionStorage.getItem('laaba-admin-authenticated') === 'true' ? 'checking' : 'signed-out');
   const [message, setMessage] = useState('');
-  const [managedProducts, setManagedProducts] = useState([]);
+  const [managedProducts, setManagedProducts] = useState(null);
   const [managementError, setManagementError] = useState('');
-  useDocumentMeta('Product management | Laaba Phones', 'Add and update Laaba Phones products in Google Sheets.', { canonical: '/admin-key.html', robots: 'noindex, nofollow' });
+  const [refreshing, setRefreshing] = useState(false);
+  const [lastSync, setLastSync] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const requestId = useRef(0);
+  const loadingRef = useRef(false);
+  useDocumentMeta('Daily inventory | Laaba Phones', 'Manage Laaba Phones products, prices and stock.', { canonical: '/admin-key.html', robots: 'noindex, nofollow' });
 
   useEffect(() => {
-    if (authState !== 'checking') return undefined;
+    if (authState !== 'checking') return;
     let active = true;
     authenticateAdmin(accessKey).then(() => { if (active) setAuthState('signed-in'); }).catch(() => {
       if (!active) return;
@@ -58,51 +64,51 @@ export default function Admin() {
     return () => { active = false; };
   }, [accessKey, authState]);
 
-  useEffect(() => {
-    if (authState !== 'signed-in') return undefined;
-    let active = true;
-    if (!CONFIG.adminApiUrl) { setManagedProducts(products); return undefined; }
-    fetchAdminProducts(accessKey).then((items) => {
-      if (active) { setManagedProducts(items); setManagementError(''); }
-    }).catch((loadError) => {
-      if (active) { setManagementError(loadError.message); setManagedProducts(products); }
-    });
-    return () => { active = false; };
-  }, [accessKey, authState]);
+  const refresh = useCallback(async () => {
+    if (loadingRef.current) return;
+    const id = ++requestId.current;
+    loadingRef.current = true;
+    setRefreshing(true);
+    try {
+      const items = await fetchAdminProducts(accessKey);
+      if (id !== requestId.current) return;
+      setManagedProducts(items); setManagementError(''); setLastSync(new Date());
+    } catch (error) { if (id === requestId.current) setManagementError(error.message); }
+    finally { if (id === requestId.current) { loadingRef.current = false; setRefreshing(false); } }
+  }, [accessKey]);
 
   useEffect(() => {
-    if (!CONFIG.adminApiUrl && authState === 'signed-in') setManagedProducts(products);
-  }, [products, authState]);
+    if (authState !== 'signed-in') return;
+    refresh();
+    return () => { requestId.current++; loadingRef.current = false; };
+  }, [authState, refresh]);
 
-  if (authState === 'checking') return <main className="admin-login-page"><div className="admin-auth-check"><RefreshCw className="admin-spinning" /><strong>Securing your workspace...</strong></div></main>;
-  if (authState !== 'signed-in') return <AdminLogin onAuthenticated={(password) => { setAccessKey(password); setAuthState('signed-in'); }} />;
+  useEffect(() => {
+    if (authState !== 'signed-in' || busy) return;
+    const refreshIfVisible = () => { if (document.visibilityState === 'visible') refresh(); };
+    const timer = setInterval(refreshIfVisible, 60000);
+    document.addEventListener('visibilitychange', refreshIfVisible);
+    return () => { clearInterval(timer); document.removeEventListener('visibilitychange', refreshIfVisible); };
+  }, [authState, busy, refresh]);
 
   function logout() {
     sessionStorage.removeItem('laaba-admin-access-key');
     sessionStorage.removeItem('laaba-admin-authenticated');
-    setAccessKey(''); setAuthState('signed-out');
+    requestId.current++; loadingRef.current = false;
+    setAccessKey(''); setAuthState('signed-out'); setManagedProducts(null); setMessage(''); setLastSync(null); setManagementError('');
   }
-
   function productChanged(product) {
-    if (!product) { retry(); return; }
     applyProductMutation(product);
-    setManagedProducts((current) => {
-      const withoutProduct = current.filter((item) => item.Product_ID !== product.Product_ID);
-      if (/archived|draft|hidden|inactive|deleted|disabled/i.test(product.Status)) return withoutProduct;
-      return [product, ...withoutProduct];
-    });
+    setManagedProducts(current => [product, ...(current || []).filter(item => item.Product_ID !== product.Product_ID)]);
   }
 
-  const catalogProducts = managedProducts.length ? managedProducts : products;
-  return <main className="admin-page">
-    <div className="shell admin-simple-shell">
-      <nav className="breadcrumb" aria-label="Breadcrumb"><Link to="/">Home</Link><ChevronRight size={13} /><span aria-current="page">Product management</span></nav>
-      <header className="admin-heading"><div><span className="admin-kicker"><Settings2 size={14} /> Simple catalog management</span><h1>Product management<span>.</span></h1><p>Add, review and publish products without editing spreadsheet columns or JSON.</p></div><div className="admin-heading__actions"><Link className="admin-button admin-button--secondary" to="/">View storefront <ArrowUpRight size={16} /></Link><button className="admin-button admin-button--quiet" onClick={logout}><LogOut size={15} /> Sign out</button></div></header>
-      <div className="admin-workspace-note"><Monitor size={20} /><div><strong>{loading ? 'Loading catalog...' : error ? 'Catalog needs attention' : source === 'cache' ? 'Showing saved catalog' : 'Google Sheets connected'}</strong><p>Product changes are saved through the secured Apps Script endpoint. Use the desktop and mobile preview before saving.</p></div><button onClick={retry} disabled={loading || refreshing}><RefreshCw size={13} className={refreshing ? 'admin-spinning' : ''} />{refreshing ? 'Refreshing...' : 'Refresh'}</button></div>
-      {error && <div className="admin-error" role="alert">{error} <button onClick={retry} disabled={refreshing}>Try again</button></div>}
-      {managementError && <div className="admin-error" role="alert">{managementError}</div>}
-      {message && <div className="admin-success" role="status"><CheckCircle2 size={18} /><span>{message}</span><button className="admin-icon-button" onClick={() => setMessage('')} aria-label="Dismiss notification"><X size={16} /></button></div>}
-      <ProductManager products={catalogProducts} accessKey={accessKey} onChanged={productChanged} onMessage={setMessage} />
-    </div>
-  </main>;
+  if (authState === 'checking') return <main className="admin-login-page"><div className="admin-auth-check"><RefreshCw className="admin-spinning" /><strong>Checking access...</strong></div></main>;
+  if (authState !== 'signed-in') return <AdminLogin onAuthenticated={password => { setAccessKey(password); setAuthState('signed-in'); }} />;
+
+  return <main className="admin-page daily-admin"><div className="shell admin-simple-shell">
+    <header className="workspace-bar"><div><h1>Inventory</h1><span className={managementError ? 'sync-state is-error' : 'sync-state'}>{managementError ? 'Sync failed' : lastSync ? 'Synced ' + lastSync.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Connecting...'}</span></div><div className="workspace-tools"><button onClick={refresh} disabled={busy || refreshing} aria-label="Refresh inventory" title="Refresh inventory"><RefreshCw size={19} className={refreshing ? 'admin-spinning' : ''} /></button><details className="workspace-menu"><summary aria-label="Workspace menu"><Settings2 size={19} /></summary><div><Link to="/">Open storefront <ArrowUpRight size={16} /></Link><button onClick={logout} disabled={busy}><LogOut size={16} /> Sign out</button></div></details></div></header>
+    {managementError && <div className="admin-error" role="alert">{managementError} {managedProducts !== null && 'Showing the last successful inventory. Refresh before editing.'}</div>}
+    {message && <div className="admin-success" role="status"><CheckCircle2 size={18} /><span>{message}</span><button className="admin-icon-button" onClick={() => setMessage('')} aria-label="Dismiss notification"><X size={16} /></button></div>}
+    {managedProducts === null ? <div className="smart-product-empty"><RefreshCw size={28} /><h2>{managementError ? 'Inventory could not be loaded' : 'Loading your inventory'}</h2><p>{managementError ? 'Use Refresh inventory to reconnect.' : 'Reading products, including drafts and archived items.'}</p></div> : <ProductManager products={managedProducts} accessKey={accessKey} onChanged={productChanged} onMessage={setMessage} onBusyChange={setBusy} refreshing={refreshing} />}
+  </div></main>;
 }

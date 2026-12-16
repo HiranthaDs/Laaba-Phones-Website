@@ -6,9 +6,10 @@ export const CONFIG = {
     BUILD_ENV.VITE_SITE_URL ||
     "https://laabaphones.com",
   siteName: "Laaba Phones",
+  spreadsheetId: "1NJiS6iONYeH4uzWNO6NDtTyw0dpGVTvQlRVP4HuQwT8",
   csvUrl:
     BUILD_ENV.VITE_GOOGLE_SHEET_CSV_URL ||
-    "https://docs.google.com/spreadsheets/d/1xHhAE25eK0-6R0D0ggxfjhzYZ__pNwEY4A-yotVwPz4/export?format=csv&gid=1048487281",
+    "https://docs.google.com/spreadsheets/d/e/2PACX-1vR8dfTCDCTXKdmg_4uEXQmerySVLG9CEsuIwL5h_qucg24RCaVCoJe8tnVIVW8vWPmk1lE8gnl_gd2P/pub?output=csv",
   whatsapp: "94779019714",
   phone: "0779019714",
   phoneInternational: "+94779019714",
@@ -34,7 +35,7 @@ export const CONFIG = {
   cacheMaxAge: 24 * 60 * 60 * 1000,
   adminApiUrl:
     BUILD_ENV.VITE_GOOGLE_APPS_SCRIPT_URL ||
-    "https://script.google.com/macros/s/AKfycbwB24_AcbnX0Lc8Mla1lYbWUMC-K7MNfWZsCTiWrPplB5V7Lsj_4gwDdLfI2hPFdZIe/exec",
+    "https://script.google.com/macros/s/AKfycbwxzWZkQiL3HdK-wNzosDRvwUKs4vUr1SREKtGaxIOW8_qZijRLnK_Wp5umYyz415Yy-w/exec",
 };
 
 export const PLACEHOLDER_IMAGE =

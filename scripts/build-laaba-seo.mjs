@@ -26,7 +26,7 @@ const template = await readFile(resolve(dist, "index.html"), "utf8");
 const catalog = await loadBuildCatalog();
 await saveBuildCatalog(catalog);
 catalog.products = catalog.products.map(product => ({ ...product, _seoTitle: productMetaTitle(product, catalog.products) }));
-await writeFile(resolve(dist, "catalog-snapshot.json"), JSON.stringify({ products: catalog.products, fetchedAt: catalog.fetchedAt }));
+await writeFile(resolve(dist, "catalog-snapshot.json"), JSON.stringify({ products: catalog.products, fetchedAt: catalog.fetchedAt, spreadsheetId: CONFIG.spreadsheetId }));
 const store = storeSchema(CONFIG.stores[0]);
 const pages = [];
 const link = (path, text) => `<a href="${escape(path)}">${escape(text)}</a>`;
@@ -51,7 +51,7 @@ async function page({ path, title, description, heading = title, content = "", s
   const robots = noindex ? "noindex, follow" : "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1";
   const allSchemas = [...websiteSchemas(), ...schemas];
   const body = `<div id="root"><div class="static-storefront">${navigation}<main><h1>${escape(heading)}</h1><p>${escape(description)}</p>${content}</main>${contact}</div></div>\n`;
-  const bootstrap = products.length ? `<script id="catalog-bootstrap" type="application/json">${json({ products, fetchedAt: catalog.fetchedAt })}</script>` : "";
+  const bootstrap = products.length ? `<script id="catalog-bootstrap" type="application/json">${json({ products, fetchedAt: catalog.fetchedAt, spreadsheetId: CONFIG.spreadsheetId })}</script>` : "";
   const html = template
     .replace(/<title>[\s\S]*?<\/title>/, `<title>${escape(title)}</title>`)
     .replace(/<meta (?:name="(?:description|robots|googlebot|twitter:[^"]+)"|property="og:[^"]+")\s+content="[^"]*"\s*\/?\s*>/g, "")

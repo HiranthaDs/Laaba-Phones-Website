@@ -39,26 +39,29 @@ function normalizeRows(rows) {
 }
 
 async function fetchApiCatalog() {
+  if (!API_URL) throw new Error('new Apps Script deployment is not connected yet');
   const url = new URL(API_URL);
   url.searchParams.set('action', 'catalog');
   const response = await fetch(url, { signal: AbortSignal.timeout(12_000) });
   if (!response.ok) throw new Error(`catalog API returned HTTP ${response.status}`);
   const payload = await response.json();
-  const rows = Array.isArray(payload?.products) ? payload.products : Array.isArray(payload) ? payload : [];
-  if (!rows.length) throw new Error('catalog API returned no products');
+  if (!payload.ok || payload.spreadsheetId !== CONFIG.spreadsheetId || !Array.isArray(payload.products)) throw new Error('catalog API does not match the new spreadsheet');
+  const rows = payload.products;
   const products = normalizeRows(rows);
-  if (!products.length) throw new Error('catalog API contained no visible products');
   return products;
 }
 
 async function fetchCsvCatalog() {
   const response = await fetch(CSV_URL, { signal: AbortSignal.timeout(15_000) });
   if (!response.ok) throw new Error(`published CSV returned HTTP ${response.status}`);
-  const parsed = Papa.parse(await response.text(), { header: true, skipEmptyLines: 'greedy' });
+  const text = await response.text();
+  if (!text.trim()) return [];
+  if (/^\s*</.test(text)) throw new Error('published CSV returned HTML');
+  const parsed = Papa.parse(text, { header: true, skipEmptyLines: 'greedy' });
   const fatal = parsed.errors?.find((error) => error.type === 'Quotes' || error.code === 'UndetectableDelimiter');
   if (fatal) throw new Error(fatal.message);
   const products = normalizeRows(parsed.data || []);
-  if (!products.length) throw new Error('published CSV contained no visible products');
+  if (!parsed.meta.fields?.includes('Product_ID')) throw new Error('published CSV does not contain product columns');
   return products;
 }
 
@@ -79,7 +82,7 @@ export async function loadBuildCatalog({ allowCache = false } = {}) {
   if (allowCache) {
     try {
       const cached = JSON.parse(await readFile(CACHE_PATH, 'utf8'));
-      if (Array.isArray(cached?.products) && cached.products.length && Date.now() - Date.parse(cached.fetchedAt) < 86_400_000) {
+      if (cached?.spreadsheetId === CONFIG.spreadsheetId && Array.isArray(cached?.products) && Date.now() - Date.parse(cached.fetchedAt) < 86_400_000) {
         console.warn(`Catalog SEO: live sources failed; reusing the last successful build (${errors.join('; ')}).`);
         return { products: cached.products, fetchedAt: cached.fetchedAt, source: `${cached.source || 'catalog'} cache` };
       }
@@ -92,7 +95,7 @@ export async function loadBuildCatalog({ allowCache = false } = {}) {
 
 export async function saveBuildCatalog(catalog) {
   await mkdir(resolve(ROOT, '.seo-cache'), { recursive: true });
-  await writeFile(CACHE_PATH, JSON.stringify({ ...catalog, generatedAt: new Date().toISOString() }), 'utf8');
+  await writeFile(CACHE_PATH, JSON.stringify({ ...catalog, spreadsheetId: CONFIG.spreadsheetId, generatedAt: new Date().toISOString() }), 'utf8');
 }
 
 export { CACHE_PATH };

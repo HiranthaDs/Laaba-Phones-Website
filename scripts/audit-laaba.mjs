@@ -3,6 +3,7 @@ import { readFile, access } from "node:fs/promises";
 import { resolve } from "node:path";
 import { guides } from "../src/data/buyingGuides.js";
 import photos from "../src/data/customer-photos.json" with { type: "json" };
+import { CONFIG } from '../src/config.js';
 
 const dist = resolve("dist");
 const manifest = JSON.parse(await readFile(resolve(dist, "seo-manifest.json"), "utf8"));
@@ -10,8 +11,9 @@ const sitemap = await readFile(resolve(dist, "sitemap.xml"), "utf8");
 const robots = await readFile(resolve(dist, "robots.txt"), "utf8");
 const routes = new Set(manifest.pages.map(page => page.path));
 const titles = new Set();
-assert(manifest.products > 0, "Cannot publish an empty catalogue");
+assert(Number.isInteger(manifest.products) && manifest.products >= 0, "Invalid catalogue count");
 const snapshot = JSON.parse(await readFile(resolve(dist, "catalog-snapshot.json"), "utf8"));
+assert.equal(snapshot.spreadsheetId, CONFIG.spreadsheetId, "Catalogue belongs to a different spreadsheet");
 assert.equal(snapshot.products.length, manifest.products, "Incomplete offline catalogue");
 assert.equal(snapshot.fetchedAt, manifest.fetchedAt, "Catalogue snapshots disagree");
 assert(Number.isFinite(Date.parse(manifest.fetchedAt)), "Catalogue needs a real fetch timestamp");
