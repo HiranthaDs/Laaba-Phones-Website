@@ -39,6 +39,7 @@ async function connect(page, initial = [seed('ABCDEFGHIJKLMNOP', 'iPhone 16'), s
   await page.getByLabel('Admin password').fill('private-test-password');
   await page.getByRole('button', { name: 'Open admin portal' }).click();
   await expect(page.getByRole('heading', { name: 'Inventory', exact: true })).toBeVisible();
+  await expect(page.locator('.workspace-bar img[alt="Laaba Phones"]')).toBeVisible();
   await expect(page.locator('.sync-state')).toBeVisible();
   return { requests, setProducts: value => { products = value; }, conflict: () => { conflict = true; } };
 }
@@ -134,14 +135,44 @@ test('mobile inventory and editor fit the viewport', async ({ page }, testInfo) 
   await expect(page.locator('.lp-header, .lp-footer, .lp-announcement')).toHaveCount(0);
   const firstCard = await page.locator('.inventory-card').first().boundingBox();
   expect(firstCard.y).toBeLessThan(300);
-  expect(firstCard.height).toBeLessThan(220);
-  expect(firstCard.width).toBeGreaterThan(350);
+  expect(firstCard.height).toBeLessThan(320);
+  expect(firstCard.width).toBeLessThan(190);
+  await expect(page.locator('.inventory-card')).toHaveCount(2);
   await page.screenshot({ path: testInfo.outputPath('admin-mobile.png'), fullPage: true });
-  await page.getByRole('article', { name: 'iPhone 16', exact: true }).getByRole('button', { name: /Quick update/ }).click();
+  await page.getByRole('article', { name: 'iPhone 16', exact: true }).getByRole('button', { name: 'Open iPhone 16' }).click();
+  await expect(page.getByRole('dialog', { name: 'iPhone 16 actions' })).toBeVisible();
+  await page.getByRole('button', { name: /Change price & stock/ }).click();
   await expect(page.getByRole('button', { name: 'Save product', exact: true })).toBeVisible();
   const box = await page.getByRole('dialog').boundingBox();
   expect(box.width).toBeLessThanOrEqual(390);
   await page.screenshot({ path: testInfo.outputPath('editor-mobile.png') });
+});
+
+test('mobile menu contains inventory filters and install instructions', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await connect(page);
+  await page.getByRole('button', { name: 'Open workspace menu' }).click();
+  const menu = page.getByRole('dialog', { name: 'Workspace menu' });
+  await expect(menu.getByRole('heading', { name: 'Inventory view' })).toBeVisible();
+  await menu.getByLabel('Menu status filter').selectOption('Archived');
+  await menu.getByRole('button', { name: 'Close workspace menu' }).click();
+  await expect(page.locator('.inventory-card')).toHaveCount(1);
+  await expect(page.locator('.inventory-grid')).toContainText('Archived phone');
+  await page.getByRole('button', { name: 'Open workspace menu' }).click();
+  await expect(menu.getByRole('heading', { name: 'Install on your phone' })).toBeVisible();
+});
+
+test('iPhone install guide is available in English and Sinhala', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'userAgent', { get: () => 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Safari/604.1' });
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await connect(page);
+  await page.getByRole('button', { name: 'Open workspace menu' }).click();
+  const menu = page.getByRole('dialog', { name: 'Workspace menu' });
+  await expect(menu.getByText('iPhone · English')).toBeVisible();
+  await expect(menu.getByText('iPhone · සිංහල')).toBeVisible();
+  await expect(menu.getByText('Add to Home Screen', { exact: false }).first()).toBeVisible();
 });
 
 test('desktop inventory preview', async ({ page }, testInfo) => {

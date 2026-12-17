@@ -6,7 +6,7 @@
   "scripts": {
     "sync:customer-photos": "node scripts/sync-customer-photos.mjs",
     "dev": "vite",
-    "build": "vite build && node scripts/build-laaba-seo.mjs && node scripts/audit-laaba.mjs",
+    "build": "node scripts/generate-admin-version.mjs && vite build && node scripts/build-laaba-seo.mjs && node scripts/audit-laaba.mjs",
     "preview": "vite preview",
     "seo:audit": "node scripts/audit-laaba.mjs",
     "test:seo-production": "node scripts/check-production-seo.mjs",

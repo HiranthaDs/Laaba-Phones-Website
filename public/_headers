@@ -8,6 +8,13 @@
 
 /admin-key.html
   X-Robots-Tag: noindex, nofollow, noarchive
+  Cache-Control: no-store
+
+/admin-version.json
+  Cache-Control: no-store
+
+/admin-sw.js
+  Cache-Control: no-cache
 
 /cart
   X-Robots-Tag: noindex, follow

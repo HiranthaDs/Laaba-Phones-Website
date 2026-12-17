@@ -14,3 +14,4 @@ Thumbs.db
 .wrangler/
 public/product-static/
 public/brand-static/
+public/admin-version.json

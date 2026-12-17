@@ -113,9 +113,14 @@ export function CatalogProvider({ children }) {
     const refreshVisible = () => {
       if (document.visibilityState === 'visible' && !controllerRef.current && !window.location.pathname.startsWith('/admin')) load({ background: true });
     };
+    let channel;
+    try {
+      channel = new BroadcastChannel('laaba-catalog-updates');
+      channel.onmessage = refreshVisible;
+    } catch { /* BroadcastChannel is optional. */ }
     const timer = setInterval(refreshVisible, 60000);
     document.addEventListener('visibilitychange', refreshVisible);
-    return () => { clearInterval(timer); document.removeEventListener('visibilitychange', refreshVisible); };
+    return () => { clearInterval(timer); document.removeEventListener('visibilitychange', refreshVisible); channel?.close(); };
   }, [load]);
 
   const productMap = useMemo(() => new Map(products.map((product) => [product.Product_ID, product])), [products]);

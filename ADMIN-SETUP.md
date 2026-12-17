@@ -29,6 +29,8 @@ Images upload into the supplied Drive folder. The script makes each uploaded ima
 
 ## Daily use
 
+- **On phones:** Products appear in a two-column grid. Tap a product image or name to choose **Change price & stock** or **Edit product details**. The direct **Price & stock** button remains on each card for the fastest daily change.
+- **Mobile menu:** Tap the top-right menu for category, status and sort filters, install guidance, refresh, storefront access and sign out.
 - **Quick update:** change a product's option prices, offer prices, stock and publishing status.
 - **Add new product:** name and brand, phone defaults, automatic product ID, optional images and specifications. **Save & add another** opens a fresh form.
 - **Filters:** active, draft, archived, low stock, sold out, unknown stock, missing price and updated today. Recent updates appear first; use pagination for larger inventories.
@@ -39,7 +41,13 @@ Images upload into the supplied Drive folder. The script makes each uploaded ima
 
 The admin reloads inventory every minute while visible and pauses automatic refresh during editing. Manual **Refresh inventory** reloads the authenticated sheet, including drafts and archived products. Stale edits are rejected: close the editor, refresh, and reopen the product.
 
-The storefront also refreshes while open. Once the new API is connected, it reads directly from the sheet, with the published CSV as fallback. Google's published CSV can lag behind sheet edits. Static SEO pages need a website rebuild; the optional `setupSeoRefresh` function supports a private hosting build hook.
+## Install on a phone
+
+The admin has its own installable app icon and manifest. Use the **Install on your phone** section in the mobile menu. On Android, choose **Install workspace** when the browser offers it, or use the browser's **Install app** menu. On iPhone, open the admin page in Safari, tap **Share**, choose **Add to Home Screen**, then tap **Add**. The menu includes these steps in English and Sinhala.
+
+Each production build writes a new `admin-version.json`. An open admin checks it every minute and when brought back online or into view. It reloads a new version automatically after any editor closes; installed users do not need to reinstall. The service worker does not cache private inventory, passwords or admin responses. A short offline screen asks users to reconnect before editing.
+
+The storefront also refreshes while open. On the same device, an admin save immediately tells an open storefront tab to refresh. Other open devices refresh on return to the tab or on the regular one-minute poll; a newly opened page reads the live API. Once the new API is connected, it reads directly from the sheet, with the published CSV as fallback. Google's published CSV can lag behind sheet edits. Static SEO pages need a website rebuild; the optional `setupSeoRefresh` function supports a private hosting build hook.
 
 ## Local verification
 
@@ -50,5 +58,7 @@ npm run build
 ```
 
 Browser tests use a fake deployment and mocked products; they never write to your Google Sheet or Drive. Live uploads and Google deployment permissions must be checked after deploying the script. A genuinely empty new sheet is supported and will not reuse the old spreadsheet's cached products.
+
+To check the production install assets and automatic version reload locally, start `npm run preview -- --host 127.0.0.1 --port 4173 --strictPort` in one terminal and run `node scripts/check-admin-pwa.mjs` in another.
 
 Google's deployment reference: https://developers.google.com/apps-script/guides/web
