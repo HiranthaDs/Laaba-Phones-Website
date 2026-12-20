@@ -1,37 +1,40 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, ArrowUpRight, CheckCircle2, Download, LockKeyhole, LogOut, Menu, RefreshCw, SlidersHorizontal, Smartphone, X } from 'lucide-react';
+import { Archive, ArrowRight, ArrowUpRight, Bell, CheckCircle2, CircleAlert, Download, FilePenLine, LayoutGrid, LockKeyhole, LogOut, Menu, RefreshCw, ShieldCheck, SlidersHorizontal, Smartphone, Tags, WifiOff, X } from 'lucide-react';
 import ProductManager from '../components/ProductManager';
+import AdminToast from '../components/AdminToast';
+import AdminReminders from '../components/AdminReminders';
 import { useCatalog } from '../context/CatalogContext';
 import { useDocumentMeta } from '../hooks/useDocumentMeta';
-import { authenticateAdmin, fetchAdminProducts } from '../lib/adminApi';
+import { authenticateAdmin, fetchAdminProducts, revokeAdminSession } from '../lib/adminApi';
+import { clearAdminSession, readAdminSession, storeAdminSession } from '../lib/adminSession';
+import { disablePush, saveReminderMode } from '../lib/adminReminders';
 import { CONFIG } from '../config';
-import '../styles/admin.css';
-import '../styles/admin-workspace.css';
 
 const BUILD_ID = __ADMIN_BUILD_ID__;
-const statuses = ['All', 'Active', 'Low stock', 'Out of stock', 'Unknown stock', 'Missing price', 'Updated today', 'Draft', 'Archived', 'Inactive', 'Hidden'];
+const statuses = ['All', 'Active', 'Offers', 'Low stock', 'Out of stock', 'Unknown stock', 'Missing price', 'Updated today', 'Draft', 'Archived', 'Inactive', 'Hidden'];
 
 function AdminLogin({ onAuthenticated }) {
   const [password, setPassword] = useState('');
   const [show, setShow] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [remember, setRemember] = useState(true);
   async function submit(event) {
     event.preventDefault();
     setLoading(true); setError('');
     try {
-      await authenticateAdmin(password);
-      sessionStorage.setItem('laaba-admin-access-key', password);
-      sessionStorage.setItem('laaba-admin-authenticated', 'true');
-      onAuthenticated(password);
+      const result = await authenticateAdmin(password, remember);
+      const stored = storeAdminSession(result, remember);
+      onAuthenticated(result.sessionToken || password, remember && !stored ? 'You are signed in for now. ' + (result.sessionToken ? 'This browser could not remember this device.' : 'Update the Apps Script to enable trusted-device login.') : '');
     } catch (loginError) { setError(loginError.message); }
     finally { setLoading(false); }
   }
-  return <main className="admin-login-page"><section className="admin-login-card">
+  return <main className="admin-login-page"><div className="login-brand-panel"><a href="/" className="login-brand"><img src="/laaba-logo.png" alt="Laaba Phones" /><span>LAABA PHONES<small>THE SHOP WORKSPACE</small></span></a><div><span className="login-eyebrow">A little less admin. More time for customers.</span><h2>Your shop.<br />At your fingertips.</h2><p>Fresh prices. Great offers. Stock that’s up to date.<br />A simple workspace for your busiest days.</p><div className="login-feature"><CheckCircle2 size={20} /> Update a price in seconds</div><div className="login-feature"><Tags size={20} /> Put your best offers online</div><div className="login-feature"><Smartphone size={20} /> Ready for your phone’s home screen</div></div><small>LAABA PHONES · Gampaha</small></div><section className="admin-login-card">
+    <img className="login-card-logo" src="/laaba-logo.png" alt="Laaba Phones" width="64" height="64" />
     <div className="admin-login-card__copy"><span className="admin-kicker">Laaba workspace</span><h1>Welcome back.</h1><p>Manage products, prices and stock in one place.</p></div>
     {!CONFIG.adminApiUrl && <p className="admin-login-error" role="status">The inventory connection needs the Apps Script deployment URL.</p>}
-    <form onSubmit={submit}><label><span>Admin password</span><div><LockKeyhole size={17} /><input type={show ? 'text' : 'password'} value={password} onChange={event => setPassword(event.target.value)} placeholder="Enter your password" autoFocus autoComplete="current-password" /><button type="button" onClick={() => setShow(value => !value)}>{show ? 'Hide' : 'Show'}</button></div></label>{error && <p className="admin-login-error" role="alert">{error}</p>}<button className="admin-login-submit" disabled={loading || !password || !CONFIG.adminApiUrl}>{loading ? 'Checking access...' : 'Open admin portal'} <ArrowRight size={17} /></button></form>
+    <form onSubmit={submit}><input type="text" name="username" value="Laaba admin" autoComplete="username" readOnly hidden /><label><span>Admin password</span><div><LockKeyhole size={17} /><input type={show ? 'text' : 'password'} value={password} onChange={event => setPassword(event.target.value)} placeholder="Enter your password" autoFocus autoComplete="current-password" /><button type="button" aria-label={show ? 'Hide password' : 'Show password'} onClick={() => setShow(value => !value)}>{show ? 'Hide' : 'Show'}</button></div></label><label className="remember-device"><input type="checkbox" checked={remember} onChange={event => setRemember(event.target.checked)} /><span>Keep me signed in on this device<small>Use this on your own phone or shop computer.</small></span></label>{error && <p className="admin-login-error" role="alert">{error}</p>}<button className="admin-login-submit" disabled={loading || !password || !CONFIG.adminApiUrl}>{loading ? 'Checking access...' : 'Open admin portal'} <ArrowRight size={17} /></button></form>
     <footer><span className={CONFIG.adminApiUrl ? 'is-live' : ''} />{CONFIG.adminApiUrl ? 'Secure Google Sheets connection' : 'Connection pending'}</footer>
   </section></main>;
 }
@@ -51,8 +54,12 @@ function InstallInstructions({ isIos, isAndroid, onInstall, canPrompt, installed
 
 export default function Admin() {
   const { applyProductMutation } = useCatalog();
-  const [accessKey, setAccessKey] = useState(() => sessionStorage.getItem('laaba-admin-access-key') || '');
-  const [authState, setAuthState] = useState(() => sessionStorage.getItem('laaba-admin-authenticated') === 'true' ? 'checking' : 'signed-out');
+  const [savedSession] = useState(readAdminSession);
+  const [accessKey, setAccessKey] = useState(savedSession?.token || '');
+  const [authState, setAuthState] = useState(savedSession ? 'checking' : 'signed-out');
+  const [authError, setAuthError] = useState('');
+  const [online, setOnline] = useState(navigator.onLine);
+  const [sessionNote, setSessionNote] = useState('');
   const [message, setMessage] = useState('');
   const [managedProducts, setManagedProducts] = useState(null);
   const [managementError, setManagementError] = useState('');
@@ -70,7 +77,15 @@ export default function Admin() {
   const loadingRef = useRef(false);
   const shellRef = useRef(null);
   const menuCloseRef = useRef(null);
+  const notify = useCallback(value => setMessage(typeof value === 'string' ? { text: value, id: Date.now() } : { ...value, id: Date.now() }), []);
+  const dismissMessage = useCallback(() => setMessage(''), []);
   useDocumentMeta('Daily inventory | Laaba Phones', 'Manage Laaba Phones products, prices and stock.', { canonical: '/admin-key.html', robots: 'noindex, nofollow' });
+
+  useEffect(() => {
+    const update = () => setOnline(navigator.onLine);
+    window.addEventListener('online', update); window.addEventListener('offline', update);
+    return () => { window.removeEventListener('online', update); window.removeEventListener('offline', update); };
+  }, []);
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -122,14 +137,13 @@ export default function Admin() {
   useEffect(() => {
     if (authState !== 'checking') return;
     let active = true;
-    authenticateAdmin(accessKey).then(() => { if (active) setAuthState('signed-in'); }).catch(() => {
+    authenticateAdmin(accessKey, savedSession?.remember).then(result => { if (active) { storeAdminSession(result, savedSession?.remember); setAuthError(''); setAuthState('signed-in'); } }).catch(error => {
       if (!active) return;
-      sessionStorage.removeItem('laaba-admin-access-key');
-      sessionStorage.removeItem('laaba-admin-authenticated');
-      setAccessKey(''); setAuthState('signed-out');
+      if (error.code === 'AUTH_REQUIRED') { clearAdminSession(); setAccessKey(''); setAuthState('signed-out'); }
+      else { setAuthError('We could not reconnect. Your device is still remembered. Check your connection and try again.'); setAuthState('retry'); }
     });
     return () => { active = false; };
-  }, [accessKey, authState]);
+  }, [accessKey, authState, savedSession]);
   const refresh = useCallback(async () => {
     if (loadingRef.current) return;
     const id = ++requestId.current;
@@ -159,34 +173,44 @@ export default function Admin() {
     if (!installPrompt) return;
     try { await installPrompt.prompt(); } finally { setInstallPrompt(null); }
   }
-  function logout() {
-    sessionStorage.removeItem('laaba-admin-access-key');
-    sessionStorage.removeItem('laaba-admin-authenticated');
+  async function logout() {
+    setBusy(true);
+    try {
+      await disablePush(accessKey);
+      if (accessKey.startsWith('laaba_session_')) await revokeAdminSession(accessKey);
+    } catch (error) { if (error.code !== 'AUTH_REQUIRED') { setManagementError('Sign out could not finish. Reconnect and try again. ' + error.message); setBusy(false); return; } }
+    clearAdminSession();
+    try { saveReminderMode('off'); } catch {}
     requestId.current++; loadingRef.current = false;
-    setAccessKey(''); setAuthState('signed-out'); setManagedProducts(null); setMessage(''); setLastSync(null); setManagementError(''); setMenuOpen(false);
+    setAccessKey(''); setAuthState('signed-out'); setManagedProducts(null); setMessage(''); setLastSync(null); setManagementError(''); setMenuOpen(false); setBusy(false); setSessionNote('');
   }
   function productChanged(product) {
     applyProductMutation(product);
     setManagedProducts(current => [product, ...(current || []).filter(item => item.Product_ID !== product.Product_ID)]);
     try { const channel = new BroadcastChannel('laaba-catalog-updates'); channel.postMessage('refresh'); channel.close(); } catch { /* Other devices still read the live catalog. */ }
   }
-  if (authState === 'checking') return <main className="admin-login-page"><div className="admin-auth-check"><RefreshCw className="admin-spinning" /><strong>Checking access...</strong></div></main>;
-  if (authState !== 'signed-in') return <AdminLogin onAuthenticated={password => { setAccessKey(password); setAuthState('signed-in'); }} />;
+  if (authState === 'checking' || authState === 'retry') return <main className="admin-login-page admin-reconnect"><div className="admin-auth-check"><img src="/laaba-logo.png" alt="Laaba Phones" width="64" height="64" />{authState === 'checking' ? <><RefreshCw className="admin-spinning" /><strong>Opening your workspace…</strong><p>No password needed on this device.</p></> : <><p role="alert">{authError}</p><button className="admin-button" onClick={() => setAuthState('checking')}>Try again</button><button className="admin-button admin-button--secondary" onClick={() => { clearAdminSession(); setAccessKey(''); setAuthState('signed-out'); }}>Use a different login</button></>}</div></main>;
+  if (authState !== 'signed-in') return <AdminLogin onAuthenticated={(credential, note) => { setAccessKey(credential); setSessionNote(note); setAuthState('signed-in'); }} />;
 
   const categories = ['All', ...new Set((managedProducts || []).map(item => item.Category || item.category).filter(Boolean))];
   const userAgent = navigator.userAgent;
   const isIos = /iPad|iPhone|iPod/.test(userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const isAndroid = /Android/i.test(userAgent);
   return <main className="admin-page daily-admin"><div className="shell admin-simple-shell" ref={shellRef}>
-    <header className="workspace-bar"><div className="workspace-brand"><img className="workspace-mark" src="/laaba-logo.png" alt="Laaba Phones" width="44" height="44" /><div><h1>Inventory</h1><span className={managementError ? 'sync-state is-error' : 'sync-state'}>{managementError ? 'Sync failed' : lastSync ? 'Updated ' + lastSync.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Connecting...'}</span></div></div><div className="workspace-tools"><button onClick={refresh} disabled={busy || refreshing} aria-label="Refresh inventory" title="Refresh inventory"><RefreshCw size={19} className={refreshing ? 'admin-spinning' : ''} /></button><button onClick={() => setMenuOpen(true)} aria-label="Open workspace menu"><Menu size={21} /></button></div></header>
+    <aside className="admin-sidebar"><a href="/admin-key.html" className="sidebar-logo"><img src="/laaba-logo.png" alt="Laaba Phones" /><span>Laaba<small>SHOP WORKSPACE</small></span></a><span className="sidebar-label">YOUR DAILY WORK</span><nav aria-label="Workspace navigation">{[['All', 'Inventory', LayoutGrid], ['Offers', 'Offers', Tags], ['Low stock', 'Low stock', CircleAlert], ['Draft', 'Drafts', FilePenLine], ['Archived', 'Archived', Archive]].map(([value, label, Icon]) => <button key={value} aria-current={status === value ? 'page' : undefined} onClick={() => { setStatus(value); setCategory('All'); }}><Icon size={19} />{label}</button>)}</nav><div className="sidebar-bottom"><div className="sidebar-tip"><Smartphone size={23} /><strong>Your shop, in your pocket.</strong><p>Install the workspace for faster access every day.</p><button onClick={() => setMenuOpen(true)}>App & reminders <ArrowRight size={15} /></button></div><Link to="/"><ArrowUpRight size={17} /> View storefront</Link><button onClick={() => setMenuOpen(true)}><SlidersHorizontal size={17} /> Workspace settings</button></div></aside>
+    <header className="workspace-bar"><div className="workspace-brand"><img className="workspace-mark" src="/laaba-logo.png" alt="Laaba Phones" width="44" height="44" /><div><h1>Inventory</h1><span className={managementError || !online ? 'sync-state is-error' : 'sync-state'}>{!online ? 'Offline · reconnect to save' : managementError ? 'Sync failed' : lastSync ? 'Updated ' + lastSync.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Connecting...'}</span></div></div><div className="workspace-tools"><span className="workspace-date">{new Date().toLocaleDateString('en-GB', { timeZone: 'Asia/Colombo', weekday: 'short', day: 'numeric', month: 'short' })}</span><button onClick={() => setMenuOpen(true)} aria-label="App and daily reminders" title="App and daily reminders"><Bell size={19} /></button><button onClick={refresh} disabled={busy || refreshing || !online} aria-label="Refresh inventory" title="Refresh inventory"><RefreshCw size={19} className={refreshing ? 'admin-spinning' : ''} /></button><button onClick={() => setMenuOpen(true)} aria-label="Open workspace menu"><Menu size={21} /></button></div></header>
+    {!online && <div className="admin-offline" role="status"><WifiOff size={18} /> You’re offline. Reconnect before saving changes. Any open form stays here.</div>}
+    {sessionNote && <p className="admin-session-note" role="status">{sessionNote}</p>}
     {managementError && <div className="admin-error" role="alert">{managementError} {managedProducts !== null && 'Showing the last successful inventory. Refresh before editing.'}</div>}
-    {message && <div className="admin-success" role="status"><CheckCircle2 size={18} /><span>{message}</span><button className="admin-icon-button" onClick={() => setMessage('')} aria-label="Dismiss notification"><X size={16} /></button></div>}
-    {managedProducts === null ? <div className="smart-product-empty"><RefreshCw size={28} /><h2>{managementError ? 'Inventory could not be loaded' : 'Loading your inventory'}</h2><p>{managementError ? 'Use Refresh inventory to reconnect.' : 'Reading products, including drafts and archived items.'}</p></div> : <ProductManager products={managedProducts} accessKey={accessKey} onChanged={productChanged} onMessage={setMessage} onBusyChange={setBusy} refreshing={refreshing} filters={{ category, status, sort }} onFiltersChange={({ category: nextCategory, status: nextStatus, sort: nextSort }) => { if (nextCategory !== undefined) setCategory(nextCategory); if (nextStatus !== undefined) setStatus(nextStatus); if (nextSort !== undefined) setSort(nextSort); }} />}
+    {managedProducts === null ? <div className="smart-product-empty"><RefreshCw size={28} /><h2>{managementError ? 'Inventory could not be loaded' : 'Loading your inventory'}</h2><p>{managementError ? 'Use Refresh inventory to reconnect.' : 'Reading products, including drafts and archived items.'}</p></div> : <ProductManager products={managedProducts} accessKey={accessKey} onChanged={productChanged} onMessage={notify} onBusyChange={setBusy} refreshing={refreshing} online={online} filters={{ category, status, sort }} onFiltersChange={({ category: nextCategory, status: nextStatus, sort: nextSort }) => { if (nextCategory !== undefined) setCategory(nextCategory); if (nextStatus !== undefined) setStatus(nextStatus); if (nextSort !== undefined) setSort(nextSort); }} />}
   </div>
   {menuOpen && <div className="admin-menu-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) setMenuOpen(false); }}><aside className="admin-menu-panel" role="dialog" aria-modal="true" aria-label="Workspace menu"><header><div><img className="workspace-mark" src="/laaba-logo.png" alt="Laaba Phones" width="44" height="44" /><strong>Workspace menu</strong></div><button ref={menuCloseRef} onClick={() => setMenuOpen(false)} aria-label="Close workspace menu"><X size={21} /></button></header><div className="admin-menu-scroll">
     <section><h2><SlidersHorizontal size={18} /> Inventory view</h2><label>Category<select value={category} onChange={event => setCategory(event.target.value)} aria-label="Menu category filter">{categories.map(item => <option key={item} value={item}>{item === 'All' ? 'All categories' : item}</option>)}</select></label><label>Status<select value={status} onChange={event => setStatus(event.target.value)} aria-label="Menu status filter">{statuses.map(item => <option key={item} value={item}>{item === 'All' ? 'All statuses' : item}</option>)}</select></label><label>Sort by<select value={sort} onChange={event => setSort(event.target.value)} aria-label="Menu sort products"><option value="updated">Recently updated</option><option value="name">Name A–Z</option><option value="stock">Lowest stock</option><option value="price">Lowest price</option></select></label><button className="admin-menu-clear" onClick={() => { setCategory('All'); setStatus('All'); setSort('updated'); }}>Reset filters</button></section>
     <section><h2><Smartphone size={18} /> Install on your phone</h2><InstallInstructions isIos={isIos} isAndroid={isAndroid} onInstall={installApp} canPrompt={Boolean(installPrompt)} installed={installed} /></section>
-    <section><h2>Workspace</h2><button className="admin-menu-row" onClick={() => { refresh(); setMenuOpen(false); }} disabled={busy || refreshing}><RefreshCw size={18} /> Refresh inventory</button><Link className="admin-menu-row" to="/"><ArrowUpRight size={18} /> Open storefront</Link><button className="admin-menu-row" onClick={logout} disabled={busy}><LogOut size={18} /> Sign out</button></section>
+    <div id="admin-reminders-slot" />
+    <section><h2><ShieldCheck size={18} /> This device</h2><p className="admin-menu-note">{accessKey.startsWith('laaba_session_') ? 'Trusted access is active. Sign out when you want to remove access from this device.' : 'Signed in for this visit. Deploy the updated backend to remember this device.'}</p><button className="admin-menu-row" onClick={() => { refresh(); setMenuOpen(false); }} disabled={busy || refreshing}><RefreshCw size={18} /> Refresh inventory</button><Link className="admin-menu-row" to="/"><ArrowUpRight size={18} /> Open storefront</Link><button className="admin-menu-row" onClick={logout} disabled={busy}><LogOut size={18} /> Sign out</button></section>
   </div></aside></div>}
+  <AdminReminders accessKey={accessKey} installed={installed} onMessage={notify} visible={menuOpen} />
+  <AdminToast message={message} onClose={dismissMessage} />
   </main>;
 }

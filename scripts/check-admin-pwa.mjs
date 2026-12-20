@@ -13,11 +13,13 @@ try {
       manifest: manifest.name,
       start: manifest.start_url,
       icons: manifest.icons.length,
+      brandedIcons: manifest.icons.every(icon => icon.src.startsWith('/admin-logo-')),
+      iconSizes: await Promise.all(manifest.icons.map(icon => new Promise((resolve, reject) => { const image = new Image(); image.onload = () => resolve([image.naturalWidth, image.naturalHeight]); image.onerror = reject; image.src = icon.src; }))),
       version: Boolean(version.buildId),
       worker: registration.active?.scriptURL,
     };
   });
-  if (result.manifest !== 'Laaba Inventory' || result.icons !== 2 || !result.version || !result.worker?.endsWith('/admin-sw.js')) {
+  if (result.manifest !== 'Laaba Inventory' || result.icons !== 2 || !result.brandedIcons || JSON.stringify(result.iconSizes) !== '[[192,192],[512,512]]' || !result.version || !result.worker?.endsWith('/admin-sw.js')) {
     throw new Error('Admin PWA verification failed: ' + JSON.stringify(result));
   }
   let servedNewVersion = false;
@@ -31,6 +33,14 @@ try {
     page.evaluate(() => window.dispatchEvent(new Event('online'))),
   ]);
   if (!servedNewVersion || !page.url().endsWith('/admin-key.html')) throw new Error('The installed admin did not reload for a new version.');
+  await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
+  await page.context().setOffline(true);
+  await page.reload();
+  await page.getByRole('heading', { name: 'You are offline' }).waitFor();
+  await page.context().setOffline(false);
+  await page.getByRole('link', { name: 'Try again' }).click();
+  await page.getByLabel('Admin password').waitFor();
+  result.offlineRecovery = true;
   process.stdout.write(JSON.stringify(result) + '\n');
 } finally {
   await browser.close();

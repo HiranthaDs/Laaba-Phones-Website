@@ -27,13 +27,13 @@ async function request(action, accessKey, data = {}) {
     const response = await fetch(CONFIG.adminApiUrl, {
       method: 'POST', redirect: 'follow', signal: controller.signal,
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ action, accessKey, spreadsheetId: CONFIG.spreadsheetId, ...data }),
+      body: JSON.stringify({ action, ...(accessKey.startsWith('laaba_session_') ? { sessionToken: accessKey } : { accessKey }), spreadsheetId: CONFIG.spreadsheetId, ...data }),
     });
     if (!response.ok) throw new Error('The admin service returned HTTP ' + response.status + '.');
     let result;
     try { result = await response.json(); }
     catch { throw new Error('The deployment did not return JSON. Check that the web app allows access to Anyone.'); }
-    if (!result.ok) throw new Error(result.error || 'The request could not be completed.');
+    if (!result.ok) { const error = new Error(result.error || 'The request could not be completed.'); error.code = result.code; throw error; }
     return result;
   } catch (error) {
     if (error.name === 'AbortError') throw new Error('The request timed out. Refresh inventory to check whether it saved before trying again.');
@@ -45,13 +45,15 @@ export async function saveProductToSheet(product, accessKey, createOnly = false)
   return request('upsertProduct', accessKey, { createOnly, product: sanitizeDeep(product) });
 }
 
-export async function authenticateAdmin(accessKey) {
-  const result = await request('authenticate', accessKey);
-  if (result.version !== 6 || result.spreadsheetId !== CONFIG.spreadsheetId) {
+export async function authenticateAdmin(accessKey, remember = false) {
+  const result = await request('authenticate', accessKey, { remember });
+  if (![6, 7].includes(result.version) || result.spreadsheetId !== CONFIG.spreadsheetId) {
     throw new Error('This is an old deployment. Connect the new Code.gs deployment for the new spreadsheet.');
   }
   return result;
 }
+
+export const revokeAdminSession = accessKey => request('logout', accessKey);
 
 export async function fetchAdminProducts(accessKey) {
   const result = await request('listProducts', accessKey);

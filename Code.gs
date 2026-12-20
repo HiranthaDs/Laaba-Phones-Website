@@ -24,7 +24,7 @@ var SETUP_IMAGE_FOLDER_ID = '1XCmFoSKQl5lC4pMukSo49RUSovJzBg7M';
 // Empty selects the FIRST tab, matching the supplied CSV URL without a gid.
 // Set a tab name only if you also publish that tab for the website CSV.
 var PRODUCT_SHEET_NAME = '';
-var API_VERSION = 6;
+var API_VERSION = 7;
 var FIVE_SPACES = '     ';
 
 var PRODUCT_HEADERS = [
@@ -78,16 +78,23 @@ function doPost(event) {
   try {
     if (!event || !event.postData || !event.postData.contents) throw new Error('Request body is missing.');
     var request = JSON.parse(event.postData.contents);
-    requireAccess_(request.accessKey);
     if (request.spreadsheetId !== SETUP_SPREADSHEET_ID) throw new Error('This website is connected to a different spreadsheet. Update the deployment URL.');
-    if (request.action === 'authenticate') return json_({ ok: true, authenticated: true, version: API_VERSION, spreadsheetId: SETUP_SPREADSHEET_ID });
+    var session = requireAdminSession_(request);
+    if (request.action === 'authenticate') {
+      var login = session ? renewAdminSession_(request.sessionToken, session) : createAdminSession_(request.remember === true);
+      return json_({ ok: true, authenticated: true, version: API_VERSION, spreadsheetId: SETUP_SPREADSHEET_ID, sessionToken: login.token, expiresAt: login.expiresAt });
+    }
+    if (request.action === 'logout') {
+      if (request.sessionToken) PropertiesService.getScriptProperties().deleteProperty('ADMIN_SESSION_' + hash_(request.sessionToken));
+      return json_({ ok: true });
+    }
     if (request.action === 'listProducts') return json_(listProducts_());
     if (request.action === 'uploadImage') return json_(uploadImage_(request.file));
     if (request.action === 'upsertProduct') return json_(upsertProduct_(request.product, request.createOnly === true));
     if (request.action === 'setProductStatuses') return json_(setProductStatuses_(request.products, request.status));
     throw new Error('Unknown action.');
   } catch (error) {
-    return json_({ ok: false, error: error && error.message ? error.message : String(error) });
+    return json_({ ok: false, error: error && error.message ? error.message : String(error), code: error.code || '' });
   }
 }
 
@@ -388,6 +395,41 @@ function requireAccess_(provided) {
   var length = Math.max(expected.length, actual.length);
   for (var index = 0; index < length; index += 1) mismatch |= (expected.charCodeAt(index % expected.length) || 0) ^ (actual.charCodeAt(index % Math.max(actual.length, 1)) || 0);
   if (mismatch !== 0) throw new Error('The admin access key is incorrect.');
+}
+
+// Only opaque device tokens are returned to the browser. Password changes revoke
+// all sessions; signing out revokes the current device. Active trusted devices
+// renew their 90-day window without asking staff for the password each morning.
+function requireAdminSession_(request) {
+  if (!request.sessionToken) { requireAccess_(request.accessKey); return null; }
+  var properties = PropertiesService.getScriptProperties();
+  var key = 'ADMIN_SESSION_' + hash_(request.sessionToken);
+  var record;
+  try { record = JSON.parse(properties.getProperty(key) || 'null'); } catch (ignored) { record = null; }
+  if (!record || record.expiresAt <= Date.now() || record.passwordVersion !== properties.getProperty('ADMIN_PASSWORD_HASH')) {
+    properties.deleteProperty(key);
+    var error = new Error('This device needs to sign in again. Your access may have expired or the password was changed.');
+    error.code = 'AUTH_REQUIRED';
+    throw error;
+  }
+  return record;
+}
+
+function createAdminSession_(remember) {
+  var properties = PropertiesService.getScriptProperties();
+  var all = properties.getProperties();
+  Object.keys(all).filter(function (key) { return key.indexOf('ADMIN_SESSION_') === 0; }).forEach(function (key) {
+    try { if (JSON.parse(all[key]).expiresAt <= Date.now()) properties.deleteProperty(key); }
+    catch (ignored) { properties.deleteProperty(key); }
+  });
+  var token = 'laaba_session_' + Utilities.getUuid() + Utilities.getUuid();
+  return renewAdminSession_(token, { remember: remember, passwordVersion: properties.getProperty('ADMIN_PASSWORD_HASH') });
+}
+
+function renewAdminSession_(token, record) {
+  record.expiresAt = Date.now() + (record.remember ? 90 * 24 : 12) * 60 * 60 * 1000;
+  PropertiesService.getScriptProperties().setProperty('ADMIN_SESSION_' + hash_(token), JSON.stringify(record));
+  return { token: token, expiresAt: record.expiresAt };
 }
 
 function hash_(value) {

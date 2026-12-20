@@ -212,7 +212,11 @@ test("main routes show Laaba branding and render without browser errors", async 
     "/does-not-exist",
   ]) {
     await page.goto(path);
-    await expect(page.locator(".laaba-brand").first()).toBeVisible();
+    if (path === "/admin-key.html") {
+      await expect(page.locator(".login-card-logo")).toBeVisible();
+    } else {
+      await expect(page.locator(".laaba-brand").first()).toBeVisible();
+    }
     await expect(page).toHaveTitle(/Laaba Phones/);
     await expect(page.locator("body")).not.toContainText("DPK Mobile");
     expect(

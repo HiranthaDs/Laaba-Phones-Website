@@ -12,6 +12,8 @@ playwright-report/
 Thumbs.db
 .seo-cache/
 .wrangler/
+.dev.vars
+.dev.vars.*
 public/product-static/
 public/brand-static/
 public/admin-version.json

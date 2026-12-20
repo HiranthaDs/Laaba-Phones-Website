@@ -10,9 +10,13 @@
     "preview": "vite preview",
     "seo:audit": "node scripts/audit-laaba.mjs",
     "test:seo-production": "node scripts/check-production-seo.mjs",
+    "test:admin-backend": "node --test tests/admin-backend.test.js tests/admin-push.test.js tests/seo-refresh.test.js",
+    "admin:icons": "node scripts/build-admin-icons.mjs",
+    "admin:push-keys": "node scripts/create-push-keys.mjs",
     "test:laaba": "playwright test"
   },
   "dependencies": {
+    "@block65/webcrypto-web-push": "^2.0.0",
     "lucide-react": "^0.468.0",
     "maplibre-gl": "^6.22.0",
     "papaparse": "^5.4.1",

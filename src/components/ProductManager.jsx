@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Archive, ArrowLeft, ArrowRight, Box, Check, CircleAlert, Copy,
-  Download, DollarSign, Eye, Image as ImageIcon, Layers3, LoaderCircle, Package, PackagePlus,
-  Pencil, Plus, Save, Search, Sparkles, Trash2, UploadCloud, X,
+  Archive, ArrowLeft, ArrowRight, Check, CircleAlert, Copy,
+  Download, DollarSign, Eye, Image as ImageIcon, Layers3, LoaderCircle, Package,
+  Pencil, Plus, Save, Search, Sparkles, Tags, Trash2, UploadCloud, X,
 } from 'lucide-react';
 import SmartImage from './SmartImage';
 import { CONFIG, PLACEHOLDER_IMAGE } from '../config';
@@ -235,30 +235,37 @@ function ProductPreview({ draft, mobile = false }) {
 }
 
 function BasicsStep({ draft, update, errors, isNew, choices, regenerateId }) {
-  return <section className="product-step"><div className="product-step__intro"><Package size={20} /><div><h3>Product essentials</h3><p>Start with a name and brand. Category and type are prefilled for phones.</p></div></div><div className="product-form-grid">
-    <Field label="Product name" error={errors.Product_Name} required wide><input autoFocus value={draft.Product_Name} onChange={(event) => update('Product_Name', event.target.value)} placeholder="e.g. Apple iPhone 16 Pro" /></Field>
-    <Field label="Product ID" error={errors.Product_ID} required help={isNew ? 'A unique 16-letter ID is generated automatically.' : 'Permanent catalog key.'}><div className="product-id-input"><input value={draft.Product_ID} readOnly aria-readonly="true" /><button type="button" disabled={!isNew} onClick={regenerateId}><Sparkles size={14} /> New random ID</button></div></Field>
-    <Field label="Brand" error={errors.Brand} required><SuggestionInput listId="product-brand-suggestions" value={draft.Brand} onChange={(value) => update('Brand', value)} options={choices.brands} placeholder="Type a brand" /></Field>
-    <Field label="Category" error={errors.Category} required><SuggestionInput listId="product-category-suggestions" value={draft.Category} onChange={(value) => update('Category', value)} options={choices.categories} placeholder="Type a category" /></Field>
-    <Field label="Product type" error={errors.Product_Type} required><SuggestionInput listId="product-type-suggestions" value={draft.Product_Type} onChange={(value) => update('Product_Type', value)} options={choices.productTypes} placeholder="Type a product type" /></Field>
-    <Field label="Warranty"><SuggestionInput listId="product-warranty-suggestions" value={draft.Warranty} onChange={(value) => update('Warranty', value)} options={choices.warranties} placeholder="Type a warranty" /></Field>
-    <Field label="Condition"><select value={draft.Condition} onChange={(event) => update('Condition', event.target.value)}><option value="">Confirm condition</option>{draft.Condition && !['Brand New', 'Used', 'Refurbished', 'Open Box'].includes(draft.Condition) && <option>{draft.Condition}</option>}<option>Brand New</option><option>Used</option><option>Refurbished</option><option>Open Box</option></select></Field>
-    <Field label="Publishing status"><select value={draft.Status} onChange={(event) => update('Status', event.target.value)}><option>Active</option><option>Draft</option><option>Out of stock</option><option>Archived</option><option>Inactive</option><option>Hidden</option></select></Field>
-    <Field label="Storefront promotion"><select value={draft.Featured} onChange={(event) => update('Featured', event.target.value)}><option value="">Standard product</option><option value="Yes">Featured product</option><option value="New">New arrival</option><option value="Deal">Best deal</option></select></Field>
-    <details className="editor-extra product-field--wide"><summary>More details: model, SKU and description</summary><div className="product-form-grid"><Field label="Model number"><input value={draft.Model_Number} onChange={(event) => update('Model_Number', event.target.value)} placeholder="Optional" /></Field>
-    <Field label="SKU"><input value={draft.SKU} onChange={(event) => update('SKU', event.target.value)} placeholder="Optional internal code" /></Field>
-    <Field label="Description" help="Optional. This appears on the product page." wide><textarea rows="5" value={draft.Description} onChange={(event) => update('Description', event.target.value)} placeholder="Describe the product in clear, customer-friendly language." /></Field></div></details>
+  return <section className="product-step"><div className="product-step__intro"><Package size={20} /><div><h3>Product essentials</h3><p>A name, brand and condition first. Add the price just below.</p></div></div><div className="product-form-grid">
+    <Field label="Product name" error={errors.Product_Name} required wide><input autoFocus value={draft.Product_Name} onChange={event => update('Product_Name', event.target.value)} placeholder="e.g. Apple iPhone 16 Pro" /></Field>
+    <Field label="Brand" error={errors.Brand} required><SuggestionInput listId="product-brand-suggestions" value={draft.Brand} onChange={value => update('Brand', value)} options={choices.brands} placeholder="Type a brand" /></Field>
+    <Field label="Condition"><select value={draft.Condition} onChange={event => update('Condition', event.target.value)}><option value="">Confirm condition</option>{draft.Condition && !['Brand New', 'Used', 'Refurbished', 'Open Box'].includes(draft.Condition) && <option>{draft.Condition}</option>}<option>Brand New</option><option>Used</option><option>Refurbished</option><option>Open Box</option></select></Field>
+    <Field label="Warranty"><SuggestionInput listId="product-warranty-suggestions" value={draft.Warranty} onChange={value => update('Warranty', value)} options={choices.warranties} placeholder="Optional warranty" /></Field>
+    <Field label="Publishing status"><select value={draft.Status} onChange={event => update('Status', event.target.value)}>{['Active', 'Draft', 'Out of stock', 'Archived', 'Inactive', 'Hidden'].map(value => <option key={value}>{value}</option>)}</select></Field>
+    <details className="editor-extra product-field--wide"><summary>More details: category, description & promotion</summary><div className="product-form-grid">
+      <Field label="Category" error={errors.Category} required><SuggestionInput listId="product-category-suggestions" value={draft.Category} onChange={value => update('Category', value)} options={choices.categories} placeholder="Type a category" /></Field>
+      <Field label="Product type" error={errors.Product_Type} required><SuggestionInput listId="product-type-suggestions" value={draft.Product_Type} onChange={value => update('Product_Type', value)} options={choices.productTypes} placeholder="Type a product type" /></Field>
+      <Field label="Storefront promotion"><select value={draft.Featured} onChange={event => update('Featured', event.target.value)}><option value="">Standard product</option><option value="Yes">Featured product</option><option value="New">New arrival</option><option value="Deal">Best deal</option></select></Field>
+      <Field label="Model number"><input value={draft.Model_Number} onChange={event => update('Model_Number', event.target.value)} placeholder="Optional" /></Field>
+      <Field label="SKU"><input value={draft.SKU} onChange={event => update('SKU', event.target.value)} placeholder="Optional internal code" /></Field>
+      <Field label="Product ID" error={errors.Product_ID} help="Created automatically. No need to change this."><div className="product-id-input"><input value={draft.Product_ID} readOnly aria-readonly="true" /><button type="button" disabled={!isNew} onClick={regenerateId}><Sparkles size={14} /> New ID</button></div></Field>
+      <Field label="Description" help="Appears on the product page." wide><textarea rows="4" value={draft.Description} onChange={event => update('Description', event.target.value)} placeholder="Useful details for your customers." /></Field>
+    </div></details>
   </div></section>;
 }
 
-function PricingStep({ draft, update, errors, quick }) {
+function PricingStep({ draft, update, errors, quick, offer }) {
   const setVariant = (index, field, value) => update('variants', draft.variants.map((item, itemIndex) => itemIndex === index ? { ...item, [field]: value } : item));
   const removeVariant = (index) => update('variants', draft.variants.length === 1 ? [blankVariant()] : draft.variants.filter((_, itemIndex) => itemIndex !== index));
   return <section className="product-step"><div className="product-step__intro"><DollarSign size={20} /><div><h3>{quick ? 'Change price & stock' : 'Options, price and stock'}</h3><p>{quick ? 'Update the numbers below, then tap Save. Leave stock empty when it is unknown.' : 'Enter price and stock below. Add options only when storage, colour or price differs. Blank stock means unknown; 0 means sold out.'}</p></div></div><div className="variant-builder"><div className="variant-builder__heading"><div><Layers3 size={18} /><span><strong>Product options</strong><small>Prices are optional. Multiple colours are saved as a comma-separated value.</small></span></div>{!quick && <button type="button" onClick={() => update('variants', [...draft.variants, blankVariant()])}><Plus size={15} /> Add option</button>}</div>
-    {draft.variants.map((variant, index) => <article className="variant-row" key={index}><header><strong>{[variant.ram, variant.rom, variant.color].filter(Boolean).join(" / ") || "Option " + (index + 1)}</strong><span>{variant.stockQty === '' ? 'Stock not set' : safeNumber(variant.stockQty) > 0 ? `${Math.floor(safeNumber(variant.stockQty))} in stock` : 'Out of stock'}</span><button type="button" onClick={() => removeVariant(index)} aria-label={`Remove option ${index + 1}`}><Trash2 size={15} /></button></header><div>
-      <Field label="Regular price (LKR)" error={errors[`variant-${index}`]} help="Optional"><input type="number" inputMode="decimal" min="0" value={variant.price} onChange={(event) => setVariant(index, 'price', event.target.value)} placeholder="0" /></Field>
-      <Field label="Offer price (LKR)" help="Optional"><input type="number" inputMode="decimal" min="0" value={variant.discountPrice} onChange={(event) => setVariant(index, 'discountPrice', event.target.value)} placeholder="No offer" /></Field>
+    {draft.variants.map((variant, index) => <article className="variant-row" key={index}><header><strong>{[variant.ram, variant.rom, variant.color].filter(Boolean).join(" / ") || "Option " + (index + 1)}</strong><span>{variant.stockQty === '' ? 'Stock not set' : safeNumber(variant.stockQty) > 0 ? `${Math.floor(safeNumber(variant.stockQty))} in stock` : 'Out of stock'}</span>{!quick && <button type="button" onClick={() => removeVariant(index)} aria-label={`Remove option ${index + 1}`}><Trash2 size={15} /></button>}</header><div>
+      <Field label="Regular price (LKR)" error={errors[`variant-${index}`]} help="Optional"><input type="number" inputMode="decimal" min="0" step="any" autoFocus={quick && !offer && index === 0} value={variant.price} onChange={(event) => setVariant(index, 'price', event.target.value)} placeholder="0" /></Field>
+      <Field label="Offer price (LKR)" help="Optional"><input type="number" inputMode="decimal" min="0" step="any" autoFocus={offer && index === 0} value={variant.discountPrice} onChange={(event) => setVariant(index, 'discountPrice', event.target.value)} placeholder="No offer" /></Field>
       <Field label="Stock quantity" error={errors[`variant-${index}`]} help="Empty = unknown; 0 = sold out"><input type="number" inputMode="numeric" min="0" step="1" value={variant.stockQty} onChange={(event) => setVariant(index, 'stockQty', event.target.value)} placeholder="Unknown" /></Field>
+      <div className="offer-helper">
+        {Number(variant.discountPrice) > 0 && Number(variant.price) > Number(variant.discountPrice) ? <span><Tags size={14} /> Customer saves {formatPrice(Number(variant.price) - Number(variant.discountPrice))} ({Math.round((1 - Number(variant.discountPrice) / Number(variant.price)) * 100)}%)</span> : <span>No offer set. Customers pay the regular price.</span>}
+        {Number(variant.discountPrice) > 0 && <button type="button" onClick={() => setVariant(index, 'discountPrice', '')}>Remove offer</button>}
+        <div><span>Quick discount</span>{[5, 10, 15, 20].map(percent => <button key={percent} type="button" disabled={!Number(variant.price)} onClick={() => setVariant(index, 'discountPrice', String(Math.round(Number(variant.price) * (100 - percent)) / 100))}>{percent}%</button>)}</div>
+      </div>
       {!quick && <>
       <Field label="RAM"><SuggestionInput listId={`product-ram-suggestions-${index}`} value={variant.ram} onChange={(value) => setVariant(index, 'ram', value)} options={ramOptions} placeholder="Type RAM" /></Field>
       <Field label="Storage"><SuggestionInput listId={`product-storage-suggestions-${index}`} value={variant.rom} onChange={(value) => setVariant(index, 'rom', value)} options={storageOptions} placeholder="Type storage" /></Field>
@@ -308,7 +315,7 @@ function ReviewStep({ draft, errors }) {
   </section>;
 }
 
-function ProductEditor({ product, isNew, quick, accessKey, choices, existingIds, onClose, onSaved }) {
+function ProductEditor({ product, isNew, quick, offer, accessKey, choices, existingIds, onClose, onSaved, online }) {
   const dialog = useRef(null);
   const [recovered, setRecovered] = useState(() => isNew && !product ? loadRecoveredDraft() : null);
   const [draft, setDraft] = useState(() => {
@@ -321,6 +328,7 @@ function ProductEditor({ product, isNew, quick, accessKey, choices, existingIds,
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState('');
   const [showAll, setShowAll] = useState(!quick);
+  const [attempted, setAttempted] = useState(false);
   const errors = validateDraft(draft);
   const dirty = JSON.stringify(draft) !== initial.current;
   const locked = saving || uploading;
@@ -339,22 +347,23 @@ function ProductEditor({ product, isNew, quick, accessKey, choices, existingIds,
     onClose();
   };
   async function publish(addAnother = false) {
-    if (locked) return;
+    if (locked || !online) return;
+    setAttempted(true);
     if (Object.keys(errors).length) { setShowAll(true); setError(Object.values(errors).join(' ')); return; }
     setSaving(true); setError('');
     try {
       const result = await saveProductToSheet(productPayload(draft), accessKey, isNew);
       if (!result.product) throw new Error('Saved, but the inventory response was incomplete. Close and refresh to check the saved product.');
       if (isNew) { try { localStorage.removeItem(DRAFT_KEY); } catch { /* Optional storage. */ } }
-      onSaved(result.product, draft.Product_Name + ' saved to Google Sheets.', addAnother);
+      onSaved(result.product, { title: isNew ? 'Product added' : offer ? 'Offer updated' : quick ? 'Price & stock updated' : 'Product updated', text: draft.Product_Name + ' · Changes saved successfully.' }, addAnother);
     } catch (saveError) { setError(saveError.message); setSaving(false); }
   }
-  const props = { draft, update, errors, accessKey, onUploadingChange: setUploading };
+  const props = { draft, update, errors: attempted ? errors : Object.fromEntries(Object.entries(errors).filter(([key]) => key.startsWith('variant-'))), accessKey, offer, onUploadingChange: setUploading };
   return <dialog ref={dialog} className={"advanced-product-editor daily-editor" + (!showAll ? " quick-editor" : "")} aria-labelledby="advanced-product-editor-title" onCancel={event => { event.preventDefault(); requestClose(); }}><div className="advanced-product-editor__shell">
-    <header className="advanced-product-editor__header"><div><span className="admin-kicker">{quick ? 'Quick change' : 'Product editor'}</span><h2 id="advanced-product-editor-title">{isNew ? product ? 'Duplicate product' : 'Add a new product' : product.Product_Name}</h2><p>{dirty ? isNew ? 'Draft recovery is available in this browser' : 'Unsaved changes' : quick ? 'Change only the numbers you need.' : 'Ready to edit'}</p></div><button type="button" disabled={locked} onClick={requestClose} aria-label="Close product editor"><X size={21} /></button></header>
+    <header className="advanced-product-editor__header"><div><span className="admin-kicker">{offer ? 'Add or change an offer' : quick ? 'Quick change' : 'Product editor'}</span><h2 id="advanced-product-editor-title">{isNew ? product ? 'Duplicate product' : 'Add a new product' : product.Product_Name}</h2><p>{dirty ? isNew ? 'Draft recovery is available in this browser' : 'Unsaved changes' : quick ? 'Change only the numbers you need.' : 'Ready to edit'}</p></div><button type="button" disabled={locked} onClick={requestClose} aria-label="Close product editor"><X size={21} /></button></header>
     {recovered && <div className="draft-recovered"><Sparkles size={16} /><span>Your unfinished draft was recovered.</span><button type="button" disabled={locked} onClick={() => { const fresh = blankProduct(); fresh.Product_ID = uniqueRandomId(existingIds); setDraft(fresh); initial.current = JSON.stringify(fresh); setRecovered(null); try { localStorage.removeItem(DRAFT_KEY); } catch {} }}>Start fresh</button></div>}
     <div className="advanced-product-editor__body"><div className="product-editor-workspace">
-      {error && <p className="admin-error" role="alert">{error}</p>}
+      {error && <p className="admin-error" role="alert">{error}</p>}{!online && <p className="admin-error" role="status">You?re offline. Your changes are still here. Reconnect to save.</p>}
       <fieldset className="editor-fields" disabled={locked}>
         {showAll && <><div className="product-presets"><span>Start with</span>{[['Phone', 'Mobile', 'Smartphone'], ['Accessory', 'Accessories', 'Charger'], ['Tablet', 'Tablets', 'Tablet'], ['Watch', 'Wearables', 'Smartwatch'], ['Laptop', 'Laptops', 'Laptop']].map(([label, category, type]) => <button key={label} type="button" aria-pressed={draft.Category === category} onClick={() => setDraft(current => ({ ...current, Category: category, Product_Type: type }))}>{label}</button>)}</div><BasicsStep {...props} isNew={isNew} choices={choices} regenerateId={() => update('Product_ID', uniqueRandomId(existingIds))} /></>}
         <PricingStep {...props} quick={!showAll} />
@@ -362,11 +371,12 @@ function ProductEditor({ product, isNew, quick, accessKey, choices, existingIds,
         {showAll && <><details className="editor-extra"><summary>Images <span>{draft.images.length} / 8</span></summary><MediaStep {...props} /></details><details className="editor-extra"><summary>Specifications & product highlights</summary><div className="product-form-grid">{[['Highlights', 'Highlights'], ['Display_Details', 'Display'], ['Performance_Details', 'Performance'], ['Camera_Details', 'Camera'], ['Battery_Details', 'Battery'], ['Connectivity_Details', 'Connectivity'], ['In_The_Box', 'In the box']].map(([key, label]) => <Field key={key} label={label}><textarea rows="3" value={draft[key]} onChange={event => update(key, event.target.value)} /></Field>)}<Field label="GSMArena link"><input type="url" value={draft.GSM_Arena_URL} onChange={event => update('GSM_Arena_URL', event.target.value)} /></Field></div></details><details className="editor-extra"><summary>Preview & optional details</summary><ReviewStep {...props} /></details></>}
       </fieldset>
     </div></div>
-    <footer className="advanced-product-editor__footer"><button type="button" className="admin-button admin-button--secondary" disabled={locked} onClick={requestClose}>{isNew ? 'Keep draft & close' : 'Cancel'}</button><div>{isNew && <button type="button" className="admin-button admin-button--secondary" disabled={locked} onClick={() => publish(true)}>Save & add another</button>}<button type="button" className="admin-button admin-button--publish" disabled={locked} onClick={() => publish()}><Save size={16} />{saving ? 'Saving...' : uploading ? 'Uploading images...' : 'Save product'}</button></div></footer>
+    <footer className="advanced-product-editor__footer"><button type="button" className="admin-button admin-button--secondary" disabled={locked} onClick={requestClose}>{isNew ? 'Keep draft & close' : 'Cancel'}</button><div>{isNew && <button type="button" className="admin-button admin-button--secondary" disabled={locked || !online} onClick={() => publish(true)}>Save & add another</button>}<button type="button" className="admin-button admin-button--publish" disabled={locked || !online} onClick={() => publish()}><Save size={16} />{saving ? 'Saving...' : uploading ? 'Uploading images...' : 'Save product'}</button></div></footer>
   </div></dialog>;
 }
 
 const isActive = product => (product.Status || 'Active').toLowerCase() === 'active';
+const hasOffer = product => product.variants?.length ? product.variants.some(item => Number(item.discountPrice) > 0 && Number(item.discountPrice) < Number(item.price)) : Number(product.Discount_Price) > 0 && Number(product.Discount_Price) < Number(product.Price);
 const stockOf = product => product.Stock_Qty === '' || product.Stock_Qty == null ? null : Number(product.Stock_Qty);
 const updatedToday = product => {
   const date = new Date(product.Timestampup || product.Timestamp);
@@ -377,17 +387,30 @@ const updatedLabel = product => {
   return Number.isNaN(date.valueOf()) ? 'Not recorded' : date.toLocaleString('en-GB', { timeZone: 'Asia/Colombo', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
 };
 
-function ProductActions({ product, onClose, onQuick, onEdit, onDuplicate, onArchive }) {
+function ProductActions({ product, onClose, onQuick, onOffer, onEdit, onDuplicate, onArchive, onRestore }) {
   const dialog = useRef(null);
   useEffect(() => { const element = dialog.current; element?.showModal(); return () => element?.close(); }, []);
   const price = getPricing(product);
   return <dialog ref={dialog} className="product-action-sheet" aria-label={product.Product_Name + ' actions'} onCancel={event => { event.preventDefault(); onClose(); }}>
     <header><div><span>Choose an action</span><h2>{product.Product_Name}</h2><p>{price.current ? formatPrice(price.current) : 'Ask for price'} · {product.Status || 'Active'}</p></div><button onClick={onClose} aria-label="Close product actions"><X size={20} /></button></header>
-    <div className="product-action-sheet__buttons"><button className="is-primary" onClick={onQuick}><DollarSign size={20} /><span><strong>Change price & stock</strong><small>Fast daily update</small></span><ArrowRight size={18} /></button><button onClick={onEdit}><Pencil size={20} /><span><strong>Edit product details</strong><small>Images, name, options and more</small></span><ArrowRight size={18} /></button><button onClick={onDuplicate}><Copy size={20} /><span><strong>Duplicate as draft</strong></span><ArrowRight size={18} /></button><button onClick={onArchive} disabled={product.Status === 'Archived'}><Archive size={20} /><span><strong>Archive product</strong></span><ArrowRight size={18} /></button></div>
+    <div className="product-action-sheet__buttons"><button className="is-primary" onClick={onQuick}><DollarSign size={20} /><span><strong>Change price & stock</strong><small>Fast daily update</small></span><ArrowRight size={18} /></button><button onClick={onOffer}><Tags size={20} /><span><strong>{hasOffer(product) ? "Change or remove offer" : "Add an offer"}</strong><small>Offer price or a quick percentage discount</small></span><ArrowRight size={18} /></button><button onClick={onEdit}><Pencil size={20} /><span><strong>Edit product details</strong><small>Images, name, options and more</small></span><ArrowRight size={18} /></button><button onClick={onDuplicate}><Copy size={20} /><span><strong>Duplicate as draft</strong></span><ArrowRight size={18} /></button><button onClick={product.Status === "Archived" ? onRestore : onArchive}><Archive size={20} /><span><strong>{product.Status === "Archived" ? "Restore to storefront" : "Archive product"}</strong><small>{product.Status === "Archived" ? "Make this product visible again" : "Remove from the website; restore anytime"}</small></span><ArrowRight size={18} /></button></div>
   </dialog>;
 }
 
-export default function ProductManager({ products, accessKey, onChanged, onMessage, onBusyChange, refreshing, filters, onFiltersChange }) {
+function StatusConfirmation({ items, nextStatus, saving, onCancel, onConfirm }) {
+  const dialog = useRef(null);
+  useEffect(() => { const element = dialog.current; element?.showModal(); return () => element?.close(); }, []);
+  const archive = nextStatus === 'Archived';
+  return <dialog ref={dialog} className="admin-confirm" aria-labelledby="status-confirm-title" onCancel={event => { event.preventDefault(); if (!saving) onCancel(); }}>
+    <span className="confirm-icon">{archive ? <Archive size={25} /> : <Check size={25} />}</span>
+    <h2 id="status-confirm-title">{archive ? 'Remove from the storefront?' : `Change status to ${nextStatus}?`}</h2>
+    <p>{items.length === 1 ? items[0].Product_Name : `${items.length} selected products`}</p>
+    <p>{archive ? 'The product stays in Archived. You can restore it anytime.' : nextStatus === 'Active' ? 'Customers will be able to see these products on the website.' : nextStatus === 'Out of stock' ? 'Products remain on the website, marked as unavailable.' : 'These products will be hidden from the website.'}</p>
+    <footer><button className="admin-button admin-button--secondary" disabled={saving} onClick={onCancel}>Cancel</button><button className="admin-button admin-button--publish" disabled={saving} onClick={onConfirm}>{saving ? 'Saving…' : archive ? 'Confirm archive' : 'Confirm status change'}</button></footer>
+  </dialog>;
+}
+
+export default function ProductManager({ products, accessKey, onChanged, onMessage, onBusyChange, refreshing, filters, onFiltersChange, online = true }) {
   const [query, setQuery] = useState('');
   const { status, category, sort } = filters;
   const setStatus = value => onFiltersChange({ status: value });
@@ -401,8 +424,9 @@ export default function ProductManager({ products, accessKey, onChanged, onMessa
   const [selected, setSelected] = useState([]);
   const [bulkStatus, setBulkStatus] = useState('Active');
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const locked = saving || refreshing;
-  useEffect(() => { onBusyChange(Boolean(editing || choosing || saving)); return () => onBusyChange(false); }, [editing, choosing, saving, onBusyChange]);
+  const [confirmation, setConfirmation] = useState(null);
+  const locked = saving || refreshing || !online;
+  useEffect(() => { onBusyChange(Boolean(editing || choosing || saving || confirmation)); return () => onBusyChange(false); }, [editing, choosing, saving, confirmation, onBusyChange]);
   useEffect(() => { setPage(1); setSelected([]); }, [query, status, category, sort]);
   const choices = useMemo(() => ({
     brands: mergeOptions(brandOptions, products.map(item => item.Brand)),
@@ -414,6 +438,7 @@ export default function ProductManager({ products, accessKey, onChanged, onMessa
     const matchesQuery = [item.Product_ID, item.Product_Name, item.Brand, item.SKU, ...(item.variants || []).map(variant => variant.sku)].join(' ').toLowerCase().includes(query.trim().toLowerCase());
     const stock = stockOf(item);
     const matchesStatus = status === 'All' || (status === 'Active' ? isActive(item)
+      : status === 'Offers' ? hasOffer(item) && isActive(item)
       : status === 'Low stock' ? stock !== null && stock > 0 && stock <= 3 && isActive(item)
       : status === 'Out of stock' ? stock === 0 || item.Status === 'Out of stock'
       : status === 'Updated today' ? updatedToday(item)
@@ -434,18 +459,19 @@ export default function ProductManager({ products, accessKey, onChanged, onMessa
   const stats = [
     ['All', 'All products', products.length, Package],
     ['Active', 'Live products', products.filter(isActive).length, Check],
+    ['Offers', 'Offers', products.filter(item => isActive(item) && hasOffer(item)).length, Tags],
     ['Low stock', 'Low stock', products.filter(item => isActive(item) && stockOf(item) > 0 && stockOf(item) <= 3).length, CircleAlert],
     ['Updated today', 'Updated today', products.filter(updatedToday).length, Sparkles],
   ];
-  async function updateStatuses(items, nextStatus) {
+  async function updateStatuses(items, nextStatus, confirmed = false) {
     if (!items.length || locked) return;
-    if (!window.confirm('Set ' + items.length + ' product(s) to ' + nextStatus + '? ' + (nextStatus === 'Active' ? 'They will be visible on the storefront.' : nextStatus === 'Out of stock' ? 'They will remain visible as unavailable.' : 'They will be hidden from the storefront.'))) return;
+    if (!confirmed) { setConfirmation({ items, nextStatus }); return; }
     setSaving(true); setError('');
     try {
       const result = await setProductStatuses(items, nextStatus, accessKey);
       result.products.forEach(onChanged);
-      setSelected([]); onMessage(items.length + ' product(s) changed to ' + nextStatus + '.');
-    } catch (error) { setError(error.message + ' Refresh inventory before retrying.'); }
+      setSelected([]); setConfirmation(null); onMessage({ title: nextStatus === 'Archived' ? 'Removed from the storefront' : nextStatus === 'Active' ? 'Product visibility updated' : 'Status updated', text: items.length + ' product' + (items.length === 1 ? '' : 's') + ' changed to ' + nextStatus + '.' });
+    } catch (error) { setConfirmation(null); setError(error.message + ' Refresh inventory before retrying.'); }
     finally { setSaving(false); }
   }
   function exportInventory() {
@@ -457,19 +483,20 @@ export default function ProductManager({ products, accessKey, onChanged, onMessa
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
   return <section className="smart-product-library daily-library" aria-labelledby="product-library-title">
-    <div className="inventory-command"><h2 id="product-library-title">Products <span>{products.length}</span></h2><div><button className="export-inventory" onClick={exportInventory} disabled={!filtered.length} aria-label="Export view"><Download size={18} /></button><button className="add-inventory" disabled={locked} onClick={() => setEditing({ product: null, isNew: true, key: Date.now() })} aria-label="Add new product"><Plus size={19} /> Add product</button></div></div>
+    <div className="inventory-welcome"><span>READY FOR THE DAY</span><h2>Small updates. Business as usual.</h2><p>Keep your prices, offers and stock in sync, in just a few taps.</p></div><div className="inventory-command"><h2 id="product-library-title">Products <span>{products.length}</span></h2><div><button className="export-inventory" onClick={exportInventory} disabled={!filtered.length} aria-label="Export view"><Download size={18} /></button><button className="add-inventory" disabled={locked} onClick={() => setEditing({ product: null, isNew: true, key: Date.now() })} aria-label="Add new product"><Plus size={19} /> Add product</button></div></div>
     <div className="inventory-tabs" aria-label="Inventory views">{stats.map(([value, label, count]) => <button key={value} aria-pressed={status === value} onClick={() => setStatus(value)}>{label}<span>{count}</span></button>)}</div>
     {error && <p className="admin-error" role="alert">{error}</p>}
-    <div className="product-library-toolbar"><div className="admin-search"><Search size={18} /><input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Search name, brand, ID or SKU" aria-label="Search products" />{query && <button onClick={() => setQuery('')} aria-label="Clear product search"><X size={15} /></button>}</div><button className="filter-toggle" aria-expanded={filtersOpen} onClick={() => setFiltersOpen(value => !value)}>Filters{category !== 'All' || status !== 'All' ? ' *' : ''}</button></div><div className="inventory-filter-panel" hidden={!filtersOpen}><select value={category} onChange={event => setCategory(event.target.value)} aria-label="Filter product category">{['All', ...new Set(products.map(item => item.Category || item.category).filter(Boolean))].map(item => <option key={item} value={item}>{item === 'All' ? 'All categories' : item}</option>)}</select><select value={status} onChange={event => setStatus(event.target.value)} aria-label="Filter product status">{['All', 'Active', 'Low stock', 'Out of stock', 'Unknown stock', 'Missing price', 'Updated today', 'Draft', 'Archived', 'Inactive', 'Hidden'].map(item => <option key={item} value={item}>{item === 'All' ? 'All statuses' : item}</option>)}</select><select value={sort} onChange={event => setSort(event.target.value)} aria-label="Sort products"><option value="updated">Recently updated</option><option value="name">Name A-Z</option><option value="stock">Lowest stock</option><option value="price">Lowest price</option></select></div>
+    <div className="product-library-toolbar"><div className="admin-search"><Search size={18} /><input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Search name, brand, ID or SKU" aria-label="Search products" />{query && <button onClick={() => setQuery('')} aria-label="Clear product search"><X size={15} /></button>}</div><button className="filter-toggle" aria-expanded={filtersOpen} onClick={() => setFiltersOpen(value => !value)}>Filters{category !== 'All' || status !== 'All' ? ' *' : ''}</button></div><div className="inventory-filter-panel" hidden={!filtersOpen}><select value={category} onChange={event => setCategory(event.target.value)} aria-label="Filter product category">{['All', ...new Set(products.map(item => item.Category || item.category).filter(Boolean))].map(item => <option key={item} value={item}>{item === 'All' ? 'All categories' : item}</option>)}</select><select value={status} onChange={event => setStatus(event.target.value)} aria-label="Filter product status">{['All', 'Active', 'Offers', 'Low stock', 'Out of stock', 'Unknown stock', 'Missing price', 'Updated today', 'Draft', 'Archived', 'Inactive', 'Hidden'].map(item => <option key={item} value={item}>{item === 'All' ? 'All statuses' : item}</option>)}</select><select value={sort} onChange={event => setSort(event.target.value)} aria-label="Sort products"><option value="updated">Recently updated</option><option value="name">Name A-Z</option><option value="stock">Lowest stock</option><option value="price">Lowest price</option></select></div>
     {selection.length > 0 && <div className="inventory-bulk" role="region" aria-label="Selected products"><strong>{selection.length} selected</strong><label>Change status<select aria-label="Bulk publishing status" value={bulkStatus} onChange={event => setBulkStatus(event.target.value)}><option>Active</option><option>Draft</option><option>Out of stock</option><option>Archived</option></select></label><button className="admin-button" disabled={locked} onClick={() => updateStatuses(selection, bulkStatus)}>{saving ? 'Saving...' : 'Apply status'}</button><button className="admin-button admin-button--quiet" onClick={() => setSelected([])} disabled={saving}>Clear selection</button></div>}
     {visible.length ? <><div className="inventory-list-meta"><span>{filtered.length} results</span><label><input type="checkbox" aria-label="Select this page" checked={allPageSelected} disabled={locked} onChange={event => setSelected(event.target.checked ? visible.map(product => product.Product_ID) : [])} /> Select page</label></div><div className="inventory-grid">{visible.map(product => { const price = getPricing(product); const stock = stockOf(product); return <article key={product.Product_ID} className={'inventory-card' + (selected.includes(product.Product_ID) ? ' is-selected' : '')} aria-label={product.Product_Name} onClick={event => { if (!locked && !event.target.closest('button,input,summary,details')) setChoosing(product); }}>
       <button className="inventory-photo" disabled={locked} onClick={() => setChoosing(product)} aria-label={'Open ' + product.Product_Name}><SmartImage src={product.images?.[0] || product.Image_URL1 || PLACEHOLDER_IMAGE} alternatives={product.images} alt={product.Product_Name} imageWidth={200} sizes="96px" /></button>
-      <div className="inventory-card-info"><button className="inventory-name" disabled={locked} onClick={() => setChoosing(product)}>{product.Product_Name}</button><span className="inventory-variant">{product.Brand}{product.variants?.length > 1 ? ' / ' + product.variants.length + ' variants' : product.variants?.[0] ? ' / ' + [product.variants[0].ram, product.variants[0].rom].filter(Boolean).join(' / ') : ''}</span><div className="inventory-price">{price.from && <small>From </small>}{price.current ? formatPrice(price.current) : 'Ask for price'}{price.discounted && <del>{formatPrice(price.regular)}</del>}</div></div>
+      <div className="inventory-card-info">{hasOffer(product) && <span className="inventory-offer-badge">OFFER</span>}<button className="inventory-name" disabled={locked} onClick={() => setChoosing(product)}>{product.Product_Name}</button><span className="inventory-variant">{product.Brand}{product.variants?.length > 1 ? ' / ' + product.variants.length + ' variants' : product.variants?.[0] ? ' / ' + [product.variants[0].ram, product.variants[0].rom].filter(Boolean).join(' / ') : ''}</span><div className="inventory-price">{price.from && <small>From </small>}{price.current ? formatPrice(price.current) : 'Ask for price'}{price.discounted && <del>{formatPrice(price.regular)}</del>}</div></div>
       <input className="inventory-select" type="checkbox" aria-label={'Select ' + product.Product_Name} checked={selected.includes(product.Product_ID)} disabled={locked} onChange={event => setSelected(current => event.target.checked ? [...current, product.Product_ID] : current.filter(id => id !== product.Product_ID))} />
-      <div className="inventory-card-bottom"><div className="inventory-availability"><span className={isActive(product) ? 'status-live' : ''}>{product.Status || 'Active'}</span><small className={stock !== null && stock <= 3 ? 'stock-low' : ''}>{stock === null ? 'Stock not set' : stock === 0 ? 'Sold out' : stock + ' in stock'}</small></div><button className="inventory-quick" disabled={locked} onClick={() => setEditing({ product, isNew: false, quick: true, key: Date.now() })} aria-label={'Quick update ' + product.Product_Name}><Pencil size={14} /> Price & stock</button><details className="product-more"><summary aria-label={'More actions for ' + product.Product_Name}>...</summary><div><button disabled={locked} onClick={event => { event.currentTarget.closest('details').open = false; setEditing({ product, isNew: false, key: Date.now() }); }}>Edit all details</button><button disabled={locked} onClick={event => { event.currentTarget.closest('details').open = false; setEditing({ product: { ...product, Product_ID: '', Product_Name: product.Product_Name + ' Copy', Status: 'Draft' }, isNew: true, key: Date.now() }); }}>Duplicate product</button><button disabled={locked || product.Status === 'Archived'} onClick={event => { event.currentTarget.closest('details').open = false; updateStatuses([product], 'Archived'); }}>Archive product</button><small>Updated {updatedLabel(product)}</small></div></details></div>
+      <div className="inventory-card-bottom"><div className="inventory-availability"><span className={isActive(product) ? 'status-live' : ''}>{product.Status || 'Active'}</span><small className={stock !== null && stock <= 3 ? 'stock-low' : ''}>{stock === null ? 'Stock not set' : stock === 0 ? 'Sold out' : stock + ' in stock'}</small></div><button className="inventory-offer" disabled={locked} onClick={() => setEditing({ product, isNew: false, quick: true, offer: true, key: Date.now() })} aria-label={(hasOffer(product) ? "Edit offer for " : "Add offer for ") + product.Product_Name}><Tags size={14} /> Offer</button><button className="inventory-quick" disabled={locked} onClick={() => setEditing({ product, isNew: false, quick: true, key: Date.now() })} aria-label={'Quick update ' + product.Product_Name}><Pencil size={14} /> Price & stock</button><details className="product-more"><summary aria-label={'More actions for ' + product.Product_Name}>...</summary><div><button disabled={locked} onClick={event => { event.currentTarget.closest('details').open = false; setEditing({ product, isNew: false, key: Date.now() }); }}>Edit all details</button><button disabled={locked} onClick={event => { event.currentTarget.closest('details').open = false; setEditing({ product: { ...product, Product_ID: '', Product_Name: product.Product_Name + ' Copy', Status: 'Draft' }, isNew: true, key: Date.now() }); }}>Duplicate product</button><button disabled={locked} onClick={event => { event.currentTarget.closest('details').open = false; updateStatuses([product], product.Status === 'Archived' ? 'Active' : 'Archived'); }}>{product.Status === 'Archived' ? 'Restore product' : 'Archive product'}</button><small>Updated {updatedLabel(product)}</small></div></details></div>
     </article>; })}</div></> : <div className="smart-product-empty"><Package size={32} /><h3>{products.length ? 'No matching products' : 'Your new inventory starts here'}</h3><p>{products.length ? 'Try another search or clear your filters.' : 'Add your first product. The portal handles the sheet structure for you.'}</p>{products.length > 0 && <button onClick={() => { setQuery(''); setStatus('All'); setCategory('All'); }}>Clear filters</button>}</div>}
     <footer className="smart-product-library__footer"><span>{filtered.length ? (currentPage - 1) * 25 + 1 : 0} - {Math.min(currentPage * 25, filtered.length)} of {filtered.length} products</span><div className="inventory-pagination"><button disabled={currentPage <= 1} onClick={() => changePage(currentPage - 1)} aria-label="Previous page"><ArrowLeft size={16} /></button><span>Page {currentPage} of {totalPages}</span><button disabled={currentPage >= totalPages} onClick={() => changePage(currentPage + 1)} aria-label="Next page"><ArrowRight size={16} /></button></div></footer>
-    {choosing && <ProductActions product={choosing} onClose={() => setChoosing(null)} onQuick={() => { setEditing({ product: choosing, isNew: false, quick: true, key: Date.now() }); setChoosing(null); }} onEdit={() => { setEditing({ product: choosing, isNew: false, key: Date.now() }); setChoosing(null); }} onDuplicate={() => { setEditing({ product: { ...choosing, Product_ID: '', Product_Name: choosing.Product_Name + ' Copy', Status: 'Draft' }, isNew: true, key: Date.now() }); setChoosing(null); }} onArchive={() => { updateStatuses([choosing], 'Archived'); setChoosing(null); }} />}
-    {editing && <ProductEditor key={editing.key} {...editing} accessKey={accessKey} choices={choices} existingIds={products.map(item => item.Product_ID)} onClose={() => setEditing(null)} onSaved={(payload, message, addAnother) => { onMessage(message); onChanged(payload); setEditing(addAnother ? { product: null, isNew: true, key: Date.now() } : null); }} />}
+    {choosing && <ProductActions product={choosing} onClose={() => setChoosing(null)} onQuick={() => { setEditing({ product: choosing, isNew: false, quick: true, key: Date.now() }); setChoosing(null); }} onOffer={() => { setEditing({ product: choosing, isNew: false, quick: true, offer: true, key: Date.now() }); setChoosing(null); }} onRestore={() => { updateStatuses([choosing], "Active"); setChoosing(null); }} onEdit={() => { setEditing({ product: choosing, isNew: false, key: Date.now() }); setChoosing(null); }} onDuplicate={() => { setEditing({ product: { ...choosing, Product_ID: '', Product_Name: choosing.Product_Name + ' Copy', Status: 'Draft' }, isNew: true, key: Date.now() }); setChoosing(null); }} onArchive={() => { updateStatuses([choosing], 'Archived'); setChoosing(null); }} />}
+    {confirmation && <StatusConfirmation {...confirmation} saving={saving} onCancel={() => setConfirmation(null)} onConfirm={() => updateStatuses(confirmation.items, confirmation.nextStatus, true)} />}
+    {editing && <ProductEditor online={online} key={editing.key} {...editing} accessKey={accessKey} choices={choices} existingIds={products.map(item => item.Product_ID)} onClose={() => setEditing(null)} onSaved={(payload, message, addAnother) => { onMessage(message); onChanged(payload); setEditing(addAnother ? { product: null, isNew: true, key: Date.now() } : null); }} />}
   </section>;
 }

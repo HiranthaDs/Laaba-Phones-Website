@@ -1,9 +1,13 @@
 {
   "name": "laaba-phones-website",
+  "main": "worker/admin-push.js",
   "compatibility_date": "2026-12-05",
   "assets": {
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/admin-push/*"],
     "directory": "./dist",
     "html_handling": "auto-trailing-slash",
     "not_found_handling": "404-page"
-  }
+  },
+  "triggers": { "crons": ["0 3 * * *", "20 3 * * *"] }
 }

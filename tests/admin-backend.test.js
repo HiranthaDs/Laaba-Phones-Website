@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 
 function fixture() {
   const rows = [];
@@ -23,7 +23,8 @@ function fixture() {
   const sheet = { getRange: range, getLastRow: () => rows.length, getMaxRows: () => 1000, getMaxColumns: () => 26, getLastColumn: () => Math.max(0, ...rows.map(row => row.length)), getName: () => 'Sheet1', getSheetId: () => 0, getFrozenRows: () => 1, setFrozenRows() {} };
   const context = {
     SpreadsheetApp: { openById: id => { assert.equal(id, '1NJiS6iONYeH4uzWNO6NDtTyw0dpGVTvQlRVP4HuQwT8'); return { getSheets: () => [sheet], getSheetByName: name => name === 'Sheet1' ? sheet : null }; }, flush() {} },
-    PropertiesService: { getScriptProperties: () => ({ getProperty: key => properties.get(key), setProperty: (key, value) => properties.set(key, value), deleteProperty: key => properties.delete(key) }) },
+    PropertiesService: { getScriptProperties: () => ({ getProperties: () => Object.fromEntries(properties), getProperty: key => properties.get(key), setProperty: (key, value) => properties.set(key, value), deleteProperty: key => properties.delete(key) }) },
+    Utilities: { getUuid: randomUUID },
     LockService: { getScriptLock: () => ({ waitLock: () => { assert.equal(locked, false); locked = true; }, releaseLock: () => { locked = false; } }) },
     DriveApp: { getFolderById: id => { assert.equal(id, '1XCmFoSKQl5lC4pMukSo49RUSovJzBg7M'); return { getName: () => 'Laaba product images' }; } },
     Logger: { log() {} },
@@ -148,4 +149,32 @@ test('image upload uses the supplied folder even with stale properties', () => {
   const result = f.call('uploadImage_', { data: 'AQID', mimeType: 'image/png', name: 'phone.png', productId: 'ABCDEFGHIJKLMNOP' });
   assert.equal(uploaded, true); assert.equal(result.ok, true);
   assert.match(result.thumbnailUrl, /image-id/);
+});
+
+test('trusted-device tokens authorize edits, renew and are revoked by logout', () => {
+  const f = fixture(); f.context.setupAdmin();
+  const login = f.post({ action: 'authenticate', remember: true });
+  assert.equal(login.version, 7);
+  assert.match(login.sessionToken, /^laaba_session_/);
+  assert.ok(login.expiresAt > Date.now() + 89 * 86400000);
+  const credential = { accessKey: '', sessionToken: login.sessionToken };
+  assert.equal(f.post({ action: 'upsertProduct', createOnly: true, product: product(), ...credential }).ok, true);
+  assert.equal(f.post({ action: 'authenticate', ...credential }).sessionToken, login.sessionToken);
+  assert.equal(f.post({ action: 'logout', ...credential }).ok, true);
+  const denied = f.post({ action: 'listProducts', ...credential });
+  assert.equal(denied.ok, false); assert.equal(denied.code, 'AUTH_REQUIRED');
+});
+
+test('password changes and expired sessions require a fresh login', () => {
+  const f = fixture(); f.context.setupAdmin();
+  const login = f.post({ action: 'authenticate', remember: false });
+  assert.ok(login.expiresAt < Date.now() + 13 * 3600000);
+  const key = 'ADMIN_SESSION_' + f.context.hash_(login.sessionToken);
+  const record = JSON.parse(f.properties.get(key));
+  f.properties.set(key, JSON.stringify({ ...record, expiresAt: Date.now() - 1000 }));
+  assert.equal(f.post({ action: 'listProducts', sessionToken: login.sessionToken }).code, 'AUTH_REQUIRED');
+  const other = f.post({ action: 'authenticate', remember: true });
+  f.properties.set('ADMIN_PASSWORD_HASH', f.context.hash_('a-new-shop-password'));
+  assert.equal(f.post({ action: 'listProducts', sessionToken: other.sessionToken }).code, 'AUTH_REQUIRED');
+  assert.equal(f.post({ action: 'authenticate', accessKey: 'a-new-shop-password' }).ok, true);
 });

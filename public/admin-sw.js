@@ -9,3 +9,24 @@ self.addEventListener('fetch', event => {
     { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } }
   )));
 });
+
+self.addEventListener('push', event => {
+  let message = {};
+  try { message = event.data?.json() || {}; } catch { /* Still show a visible fallback notification. */ }
+  event.waitUntil(self.registration.showNotification(message.title || 'Laaba Phones · Daily check', {
+    body: message.body || 'Check today’s prices, offers and stock.',
+    icon: '/admin-logo-192.png', badge: '/laaba-mark-144.png',
+    tag: message.tag || 'laaba-daily-check',
+    data: { url: '/admin-key.html' },
+  }));
+});
+
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  event.waitUntil((async () => {
+    const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    const admin = windows.find(client => new URL(client.url).origin === self.location.origin && new URL(client.url).pathname.startsWith('/admin-key'));
+    if (admin) return admin.focus();
+    return self.clients.openWindow('/admin-key.html');
+  })());
+});

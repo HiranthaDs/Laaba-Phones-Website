@@ -28,3 +28,4 @@ createRoot(document.getElementById('root')).render(
 );
 
 import './styles/admin-workspace.css';
+import './styles/admin-daily.css';

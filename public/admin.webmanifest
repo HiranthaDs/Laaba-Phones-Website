@@ -1,15 +1,18 @@
 {
   "id": "/admin-key.html",
   "name": "Laaba Inventory",
-  "short_name": "Inventory",
+  "short_name": "Laaba Admin",
   "description": "Daily product, price and stock management for Laaba Phones.",
   "start_url": "/admin-key.html",
-  "scope": "/admin-key.html",
+  "scope": "/admin-key",
   "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "lang": "en-LK",
+  "categories": ["business", "productivity"],
   "background_color": "#f5f5f7",
-  "theme_color": "#ffffff",
+  "theme_color": "#183b2d",
   "icons": [
-    { "src": "/admin-icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
-    { "src": "/admin-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+    { "src": "/admin-logo-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "/admin-logo-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
   ]
 }
